@@ -62,6 +62,7 @@ ACHIEVEMENTS = "achievements.json"
 bootstrap_achievements = {
     "Beat Chapter 1": False,
     "Beat Chapter 2": False,
+    "TechnoBlade never dies": False,
     "thechickenistasty": False,
     "BOOOOOOOOOOOO...": False,
     "I wanna run away...": False
@@ -99,9 +100,10 @@ level_two_text = menu_font.render("Not Unlocked Yet", False, (255, 255, 255))
 
 achievement_one_text = menu_font.render("Beat Chapter 1", False, (255, 255, 255))
 achievement_two_text = menu_font.render("Beat Chapter 2", False, (255, 255, 255))
-achievement_three_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
-achievement_four_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
-achievement_five_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
+achievement_three_text = menu_font.render("TechnoBlade never dies", False, (255, 255, 255))
+achievement_four_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
+achievement_five_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
+achievement_six_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
 
 pause_menu_title = menu_font.render("The best Halloween game ever", False, (255, 255, 255))
 pause_menu_title_rect = pause_menu_title.get_rect(topleft = (100, 125))
@@ -293,11 +295,17 @@ raw_chicken_on_tray_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Raw chicken
 stove_closed_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Stove closed.png")
 stove_cooking_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Stove cooking.png")
 stove_open_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Stove open.png")
+technoblade_original = load_art(ASSETS_DIR / "Art" / "Objects" / "Technoblade.png")
 tome_art = load_art(ASSETS_DIR / "Art" / "Objects" / "The tome.png")
 
 #Transforms
 blargh_art = pygame.transform.flip(blargh_art, True, False)
 other_chair_art = pygame.transform.flip(chair_art, True, False)
+big_technoblade = pygame.transform.scale(technoblade_original, (192, 384))
+technoblade_one = pygame.transform.rotozoom(technoblade_original, -22.5, random.uniform(0.5, 0.75))
+technoblade_two = pygame.transform.rotozoom(technoblade_original, 22.5, random.uniform(0.75, 1))
+spinning_technoblade_art = pygame.transform.scale(technoblade_original, (64, 128))
+spinning_technoblade_angle = 0
 
 #Chapter Two art
 cave_block_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cave block.png")
@@ -340,7 +348,7 @@ original_play_button_art = main_play_button_art.copy()
 #Loading player models and other things that look like the player
 bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "BOB.png") 
 crouching_art = load_art(ASSETS_DIR / "Art" / "BOB" / "BOB_crouch.png")
-spinning_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "BOB.png")
+spinning_bob_art = bob_art.copy()
 spinning_bob_angle = 0
 
 #Loading SFX
@@ -439,6 +447,23 @@ def alpha_fade(surface, current_alpha, target_alpha, fade_speed):
     )
     surface.set_alpha(int(current_alpha))
     return current_alpha
+
+#Pusling
+def pulsing(surface):
+    pulse_duration = 0.5
+    pulse_amount = 0.15
+
+    pulse_timer = pygame.time.get_ticks() / 1000
+    progress = (pulse_timer % pulse_duration) / pulse_duration
+
+    scale = 1 + pulse_amount * (1 - progress)
+
+    new_size = (
+        int(surface.get_width() * scale),
+        int(surface.get_height() * scale)
+    )
+
+    return pygame.transform.scale(surface, new_size)
 
 #Raining function
 def raining(dt, rain, darkness, gameplay, passable_gameplay, misc, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time):
@@ -745,7 +770,7 @@ class BOB:
 
 def level_one():
     global running, dt, raining_channel
-    global outside, rotated_not_pressed_button_art, breaker_box_off, outside_background_x
+    global outside, rotated_not_pressed_button_art, breaker_box_off, outside_background_x, hue_shift, spinning_technoblade, spinning_technoblade_angle
     global settings, new_fps, levels_unlocked
     global current_area, inventory_open, inventory_surface, inventory_rect
 
@@ -820,59 +845,20 @@ def level_one():
         pygame.Rect(3900, 200, 100, 100)
     ]
     floor = [
-        pygame.Rect(0, 500, 100, 100),
-        pygame.Rect(100, 500, 100, 100),
-        pygame.Rect(200, 500, 100, 100),
-        pygame.Rect(300, 500, 100, 100),
-        pygame.Rect(400, 500, 100, 100),
-        pygame.Rect(500, 500, 100, 100),
-        pygame.Rect(600, 500, 100, 100),
-        pygame.Rect(700, 500, 100, 100),
-        pygame.Rect(800, 500, 100, 100),
-        pygame.Rect(900, 500, 100, 100),
-        pygame.Rect(1000, 500, 100, 100),
-        pygame.Rect(1100, 500, 100, 100),
-        pygame.Rect(1200, 500, 100, 100),
-        pygame.Rect(1300, 500, 100, 100),
-        pygame.Rect(1400, 500, 100, 100),
-        pygame.Rect(1500, 500, 100, 100),
-        pygame.Rect(1600, 500, 100, 100),
-        pygame.Rect(1700, 500, 100, 100),
-        pygame.Rect(1800, 500, 100, 100),
-        pygame.Rect(1900, 500, 100, 100),
-        pygame.Rect(2000, 500, 100, 100),
-        pygame.Rect(2100, 500, 100, 100),
-        pygame.Rect(2300, 500, 100, 100),
+        pygame.Rect(100*k, 500, 100, 100)
+        for k in range(24)
+        if k != 22
     ]
     ceiling = [
-        pygame.Rect(0, -1000, 100, 100),
-        pygame.Rect(100, -1000, 100, 100),
-        pygame.Rect(200, -1000, 100, 100),
-        pygame.Rect(300, -1000, 100, 100),
-        pygame.Rect(400, -1000, 100, 100),
-        pygame.Rect(500, -1000, 100, 100),
-        pygame.Rect(600, -1000, 100, 100),
-        pygame.Rect(700, -1000, 100, 100),
-        pygame.Rect(800, -1000, 100, 100),
-        pygame.Rect(900, -1000, 100, 100),
-        pygame.Rect(1000, -1000, 100, 100),
-        pygame.Rect(1100, -1000, 100, 100),
-        pygame.Rect(1200, -1000, 100, 100),
-        pygame.Rect(1300, -1000, 100, 100),
-        pygame.Rect(1400, -1000, 100, 100),
-        pygame.Rect(1500, -1000, 100, 100),
-        pygame.Rect(1600, -1000, 100, 100),
-        pygame.Rect(1700, -1000, 100, 100),
-        pygame.Rect(1800, -1000, 100, 100),
-        pygame.Rect(1900, -1000, 100, 100),
-        pygame.Rect(2000, -1000, 100, 100),
-        pygame.Rect(2100, -1000, 100, 100),
-        pygame.Rect(2300, -1000, 100, 100),
+        pygame.Rect(100*k, -1000, 100, 100)
+        for k in range(24)
+        if k != 22
     ]
     cobblestone_floor = [
         pygame.Rect(100 * k, 1100, 100, 100)
         for k in range(24)
     ]
+    cobblestone_floor.append(pygame.Rect(1000, 1200, 100, 100))
     fireplace = pygame.Rect(3600, 400, 100, 100)
     fireplace_chimney = [
         pygame.Rect(3640, 300, 20, 100),
@@ -984,6 +970,11 @@ def level_one():
     inventory_surface.fill((0, 0, 0))
     inventory_rect = pygame.Rect(25, 25, 750, 550)
 
+    vibing_original = pygame.Surface((800, 600))
+    vibing_original.fill((255, 0, 0))
+    spinning_technoblade = pygame.Rect(650, 50, 64, 128)
+    main_tecnoblade = pygame.Rect(200, 200, 192, 384)
+
     #Pre-main loop variables
     isRaining = False
     rain = []
@@ -1011,6 +1002,8 @@ def level_one():
     isStart_of_fadeSet = False
     has_bob_moved_after_transition = False
     inventory_open = False
+    pygame.mixer.music.set_endevent(pygame.USEREVENT + 1)
+    tribute_finshed = False
     coal_was_in_inventory = False
     lighter_was_in_inventory = False
     fireplace_state = "Closed"
@@ -1048,6 +1041,12 @@ def level_one():
             if event.type == pygame.QUIT:
                 running = False
 
+            #Tribute finished
+            if event.type == pygame.USEREVENT + 1:
+                tribute_finshed = True
+                pygame.mixer.music.stop()
+                for k in range(pygame.mixer.get_num_channels()):
+                    pygame.mixer.Channel(k).set_volume(1)
 
             #Menu buttons
             elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -1277,7 +1276,7 @@ def level_one():
         #Detects which key was pressed
         key = pygame.key.get_pressed()
 
-        collisions = (gameplay + passable_gameplay + balcony + floor + ceiling + cobblestone_floor + basement_parkour + [dining_table, elevator_floor])
+        collisions = (gameplay + passable_gameplay + balcony + floor + ceiling + [cobblestone_floor[k] for k in range(len(cobblestone_floor)) if k != 10] + basement_parkour + [dining_table, elevator_floor])
 
         bob.movement(dt, key, collisions, game_paused, current_area)
 
@@ -1360,11 +1359,22 @@ def level_one():
         if bob.rect.colliderect(fire_alarm_check) == True and fire_alarm_on == False and fireplace_state == "Lit":
             fire_alarm_sfx.play(-1)
             fire_alarm_on = True
+        if bob.rect.colliderect(cobblestone_floor[10]) and pygame.mixer.music.get_busy() == False and tribute_finshed == False:
+            pygame.mixer.stop()
+            for k in range(pygame.mixer.get_num_channels()):
+                pygame.mixer.Channel(k).set_volume(0)
+            pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Pixel Pig.mp3")
+            pygame.mixer.music.play()
+        if tribute_finshed == True:
+            if pygame.Rect(300, 400, 100, 100) in basement_parkour:
+                basement_parkour.remove(pygame.Rect(300, 400, 100, 100))
+            achievements["TechnoBlade never dies"] = True
+            unlock_achievement(achievements)
 
         #Left-Right movement
         scroll_x = 0
         actual_scroll_x = 0
-        if transitioning == False and game_paused == False:
+        if transitioning == False and game_paused == False and pygame.mixer.music.get_busy() == False:
             if key[pygame.K_a] == True:
                 scroll_x = 420 * dt
             elif key[pygame.K_d] == True:
@@ -1393,7 +1403,7 @@ def level_one():
             if scroll_x != 0 or transitioning == True or game_paused == True:
                 if camera_locked == True:
                     future_hitbox = bob.rect.move(-scroll_x, 0)
-                    if not any(future_hitbox.colliderect(rect) for rect in gameplay + balcony + entrance + floor + basement_parkour + [dining_table] + [house_wall_right] + [house_wall_left] + [elevator_floor]):
+                    if not any(future_hitbox.colliderect(rect) for rect in gameplay + balcony + entrance + floor + cobblestone_floor + basement_parkour + [dining_table] + [house_wall_right] + [house_wall_left] + [elevator_floor]):
                         bob.rect.x -= scroll_x
                     if bob.rect.colliderect(move_left_in_house) == True:
                         if can_eat == True and eaten == False:
@@ -1623,6 +1633,26 @@ def level_one():
                 pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Main menu music.mp3")
                 pygame.mixer.music.play(-1)
                 return
+
+        #Tribute
+        if pygame.mixer.music.get_busy() == True and tribute_finshed == False:
+
+            #Technoblade
+            screen.blit(technoblade_one, (100, 100))
+            screen.blit(technoblade_two, (500, 200))
+            spinning_technoblade_angle += 360 * dt
+            rotated_technoblade = pygame.transform.rotate(spinning_technoblade_art, spinning_technoblade_angle)
+            rotated_technoblade_rect = rotated_technoblade.get_rect(center=spinning_technoblade.center)
+            screen.blit(rotated_technoblade, rotated_technoblade_rect)
+            scaled_technoblade = pulsing(big_technoblade)
+            scaled_technoblade_rect = scaled_technoblade.get_rect(center=main_tecnoblade.center)
+            screen.blit(scaled_technoblade, scaled_technoblade_rect)
+
+            #Filter
+            hue_shift = (hue_shift + 0.2 * dt) % 1
+            vibing_surface = rainbow_filter(vibing_original, hue_shift)
+            vibing_surface.set_alpha(128)
+            screen.blit(vibing_surface, (0, 0))
 
         #Refresh rate
         pygame.display.flip()
@@ -2553,11 +2583,13 @@ def achievements_menu(events):
     achievements_menu.blit(achievement_three_text, (achievement_rects[2].left + 10, achievement_rects[2].top + 10))
     achievements_menu.blit(achievement_four_text, (achievement_rects[3].left + 10, achievement_rects[3].top + 10))
     achievements_menu.blit(achievement_five_text, (achievement_rects[4].left + 10, achievement_rects[4].top + 10))
+    achievements_menu.blit(achievement_six_text, (achievement_rects[5].left + 10, achievement_rects[5].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 1"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[0].left + 500, achievement_rects[0].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 2"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[1].left + 500, achievement_rects[1].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
     screen.blit(achievements_menu, achievements_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), achievements_rect, 3)
 
@@ -2596,23 +2628,6 @@ def main_menu():
                 menu_other_ghost.move_ip(1000, 0)
             else:
                 menu_other_ghost.move_ip(-ghost_scroll, 0)
-
-    #Pusling
-    def pulsing(surface):
-        pulse_duration = 0.5
-        pulse_amount = 0.15
-
-        pulse_timer = pygame.time.get_ticks() / 1000
-        progress = (pulse_timer % pulse_duration) / pulse_duration
-
-        scale = 1 + pulse_amount * (1 - progress)
-
-        new_size = (
-            int(surface.get_width() * scale),
-            int(surface.get_height() * scale)
-        )
-
-        return pygame.transform.scale(surface, new_size)
         
     #Music
     pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Main menu music.mp3")
