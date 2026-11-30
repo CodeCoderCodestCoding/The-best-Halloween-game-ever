@@ -43,7 +43,8 @@ def save_settings(settings):
 LEVELS_UNLOCKED = "levels_unlocked.json"
 bootstrap_levels_unlocked = {
     "Chapter 1": True,
-    "Chapter 2": False
+    "Chapter 2": False,
+    "Chapter 3": False
 }
 def load_levels():
     if os.path.exists(LEVELS_UNLOCKED):
@@ -97,6 +98,7 @@ title_text_two_rect = title_text_two.get_rect(topleft = (200, 110))
 
 level_one_text = menu_font.render("Chapter One", False, (255, 255, 255))
 level_two_text = menu_font.render("Not Unlocked Yet", False, (255, 255, 255))
+level_three_text = menu_font.render("Not Unlocked Yet", False, (255, 255, 255))
 
 achievement_one_text = menu_font.render("Beat Chapter 1", False, (255, 255, 255))
 achievement_two_text = menu_font.render("Beat Chapter 2", False, (255, 255, 255))
@@ -771,7 +773,7 @@ class BOB:
 def level_one():
     global running, dt, raining_channel
     global outside, rotated_not_pressed_button_art, breaker_box_off, outside_background_x, hue_shift, spinning_technoblade, spinning_technoblade_angle
-    global settings, new_fps, levels_unlocked
+    global settings, new_fps, levels_unlocked, achievements
     global current_area, inventory_open, inventory_surface, inventory_rect
 
     outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Outside.png", screen_size)
@@ -1661,9 +1663,9 @@ def level_one():
 def level_two():
     global running, dt, transitioning
     global outside, outside_background_x, cave_background_x, miner_art
-    global settings, settings_open, achievements
+    global settings, settings_open, levels_unlocked, achievements
     global game_paused, inventory_open, inventory_surface, inventory_rect, current_sub_area
-    global bob, Spike
+    global BOB, Spike
     
     miner_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Miner.png")
     miner_art.set_alpha(128)
@@ -2092,7 +2094,7 @@ def level_two():
                     if walking_paused == False:
                         walking_channel.pause()
                         walking_paused = True
-                if scroll_x != 0 or transitioning == True or game_paused == True:
+                if scroll_x != 0:
                     if camera_locked == True:
                         future_hitbox = bob.rect.move(-scroll_x, 0)
                         if not any(future_hitbox.colliderect(rect) for rect in collisions):
@@ -2510,11 +2512,147 @@ def level_two():
                     if pygame.time.get_ticks() - time_since_complete >= 3000:
                         achievements["Beat Chapter 2"] = True
                         unlock_achievement(achievements)
+                        levels_unlocked["Chapter 3"] = True
+                        unlock_level(levels_unlocked)
                         pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Main menu music.mp3")
                         pygame.mixer.music.play(-1)
                         return
 
         pygame.display.flip()
+
+def level_three():
+    global running, dt
+    global outside
+    global settings, new_fps, levels_unlocked, achievements, game_paused
+    global current_area, inventory_open, inventory_surface, inventory_rect
+
+    #Objects
+    gameplay = [
+
+    ]
+
+    world_objects = gameplay
+
+    #BOB
+    bob = BOB()
+
+    #Pre main loop variables
+    camera_locked = False
+
+    while running == True:
+
+        #All current events
+        events = pygame.event.get()
+
+        #If game is quit
+        for event in events:
+            if event.type == pygame.QUIT:
+                running = False
+
+            #If screen is clicked
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                cursor_pos = pygame.mouse.get_pos()
+                open_pause_menu(cursor_pos, play_button, exit_button, settings_button, settings_exit_button, settings_checkboxes, settings_entries, entry_active)
+
+            #If a key is pressed
+            elif event.type == pygame.KEYDOWN:
+
+                #Inventory
+                open_inventory(event)
+
+                #If settings are opened
+                if event.key == pygame.K_ESCAPE:
+                    game_paused = True
+
+        key = pygame.key.get_pressed()
+        collisions = []
+        collisions.extend(gameplay)
+        bob.movement(dt, key, collisions, game_paused, current_area)
+
+        #Movement
+        scroll_x = 0
+        actual_scroll_x = 0
+        if key[pygame.K_a] == True:
+            scroll_x = 420 * dt
+        if key[pygame.K_d] == True:
+            scroll_x = -420 * dt
+        isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
+        if isMoving == True:
+            if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
+                sound_to_play = walking_grass_sfx
+            elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
+                sound_to_play = walking_stone_sfx
+            else:
+                sound_to_play = walking_wood_sfx
+            if walking_channel.get_sound() != sound_to_play:
+                walking_channel.stop()
+                walking_channel.play(sound_to_play, loops=-1)
+                walking_paused = False
+            elif walking_paused == True:
+                walking_channel.unpause()
+                walking_paused = False
+            elif walking_channel.get_busy() == False:
+                walking_channel.play(sound_to_play, loops=-1)
+        else:
+            if walking_paused == False:
+                walking_channel.pause()
+                walking_paused = True
+        if scroll_x != 0:
+            if camera_locked == True:
+                future_hitbox = bob.rect.move(-scroll_x, 0)
+                if not any(future_hitbox.colliderect(rect) for rect in collisions):
+                    bob.rect.x -= scroll_x
+            else:
+                can_scroll = True
+                for rect in gameplay:
+                    future_rect = rect.move(scroll_x, 0)
+                    if bob.rect.colliderect(future_rect) == True:
+                        can_scroll = False
+                        break
+                if can_scroll == True:
+                    for rect in world_objects:
+                        rect.move_ip(scroll_x, 0)
+                    actual_scroll_x = scroll_x
+
+        outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
+
+        bob.draw(screen)
+
+        draw_inventory()
+        
+        #Drawing pause menu
+        if game_paused == True:
+            screen.blit(pause_menu, (25, 25))
+            pygame.draw.rect(screen, (255, 255, 255), pause_menu_outline, 3)
+            screen.blit(pause_menu_title, pause_menu_title_rect)
+            screen.blit(play_button_art, play_button.topleft)
+            screen.blit(exit_button_art, exit_button.topleft)
+            screen.blit(settings_button_art, settings_button.topleft)
+
+        #Drawing settigns menu
+        if settings_open == True:
+            screen.blit(settings_menu, (25, 25))
+            pygame.draw.rect(screen, (255, 255, 255), settings_menu_outline, 3)
+            screen.blit(settings_menu_title, settings_menu_title_rect)
+            screen.blit(exit_settings_button_art, settings_exit_button)
+            for k in range(len(settings_text)):
+                screen.blit(settings_text[k], (100, 150 + 60*k))
+            for k in range(len(settings_checkboxes)):
+                if k in settings["Checked tickboxes"]:
+                    pygame.draw.rect(screen, (192, 192, 192), settings_checkboxes[k])
+                    pygame.draw.rect(screen, (255, 255, 255), settings_checkboxes[k], 3)
+                else:
+                    pygame.draw.rect(screen, (64, 64, 64), settings_checkboxes[k])
+                    pygame.draw.rect(screen, (255, 255, 255), settings_checkboxes[k], 3)
+            for k in range(len(settings_entries)):
+                if k in entry_active:
+                    pygame.draw.rect(screen, (92, 92, 92), settings_entries[k])
+                    pygame.draw.rect(screen, (255, 255, 255), settings_entries[k], 3)
+                else:
+                    pygame.draw.rect(screen, (64, 64, 64), settings_entries[k])
+                    pygame.draw.rect(screen, (255, 255, 255), settings_entries[k], 3)
+            new_fps_text = small_menu_font.render(new_fps, False, (255, 255, 255))
+            screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
 
 def level_select(events):
     global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text
@@ -2524,6 +2662,7 @@ def level_select(events):
     level_menu_rect = pygame.Rect(25, 25, 750, 550)
     level_one_rect = pygame.Rect(30, 30, 690, 100)
     level_two_rect = pygame.Rect(30, 140, 690, 100)
+    level_three_rect = pygame.Rect(30, 250, 690, 100)
 
     for event in events:
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -2538,6 +2677,11 @@ def level_select(events):
                         pygame.mixer.music.stop()
                         level_two()
                         return
+                elif level_three_rect.collidepoint(cursor_pos) == True:
+                    if levels_unlocked["Chapter 3"] == True:
+                        pygame.mixer.music.stop()
+                        level_three()
+                        return
                 else:
                     level_select_open = False
             else:
@@ -2545,10 +2689,14 @@ def level_select(events):
     
     pygame.draw.rect(level_menu, (64, 64, 64), level_one_rect)
     pygame.draw.rect(level_menu, (64, 64, 64), level_two_rect)
+    pygame.draw.rect(level_menu, (64, 64, 64), level_three_rect)
     level_menu.blit(level_one_text, (level_one_rect.topleft[0] + 10, level_one_rect.topleft[1] + 10))
     if levels_unlocked["Chapter 2"] == True:
         level_two_text = menu_font.render("Chapter Two", False, (255, 255, 255))
     level_menu.blit(level_two_text, (level_two_rect.topleft[0] + 10, level_two_rect.topleft[1] + 10))
+    if levels_unlocked["Chapter 3"] == True:
+        level_two_text = menu_font.render("Chapter Three", False, (255, 255, 255))
+    level_menu.blit(level_three_text, (level_three_rect.topleft[0] + 10, level_three_rect.topleft[1] + 10))
     screen.blit(level_menu, level_menu_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), level_menu_rect, 3)
 
