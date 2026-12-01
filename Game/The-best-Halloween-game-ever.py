@@ -46,17 +46,20 @@ bootstrap_levels_unlocked = {
     "Chapter 2": False,
     "Chapter 3": False
 }
+
+def unlock_level(levels):
+    with open(LEVELS_UNLOCKED, "w") as file:
+        json.dump(levels, file, indent=4)
 def load_levels():
     if os.path.exists(LEVELS_UNLOCKED):
         try:
             with open(LEVELS_UNLOCKED, "r") as file:
                 return {**bootstrap_levels_unlocked, **json.load(file)}
-        except(json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError):
             pass
-    return bootstrap_levels_unlocked.copy()
-def unlock_level(levels):
-    with open(LEVELS_UNLOCKED, "w") as file:
-        json.dump(levels, file, indent=4)
+    levels = bootstrap_levels_unlocked.copy()
+    unlock_level(levels)
+    return levels
 
 #Achievements
 ACHIEVEMENTS = "achievements.json"
@@ -264,8 +267,10 @@ small_crate = load_art(ASSETS_DIR / "Art" / "Objects" / "Small crate.png")
 
 menu_other_ghost_art = pygame.transform.flip(menu_ghost_art, True, False)
 other_ghost_art = pygame.transform.flip(ghost_art, True, False)
-rotated_not_pressed_button_art = pygame.transform.rotate(not_pressed_button_art, 90)
-rotated_pressed_button_art = pygame.transform.rotate(pressed_button_art, 90)
+rotated_left_not_pressed_button_art = pygame.transform.rotate(not_pressed_button_art, 90)
+rotated_left_pressed_button_art = pygame.transform.rotate(pressed_button_art, 90)
+rotated_right_not_pressed_button_art = pygame.transform.rotate(not_pressed_button_art, -90)
+rotated_right_pressed_button_art = pygame.transform.rotate(pressed_button_art, -90)
 
 #Chapter One art
 balcony_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Balcony.png")
@@ -468,7 +473,7 @@ def pulsing(surface):
     return pygame.transform.scale(surface, new_size)
 
 #Raining function
-def raining(dt, rain, darkness, gameplay, passable_gameplay, misc, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time):
+def raining(dt, rain, darkness, objects, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time):
     global outside
     if transitioning == False and current_area == OUTSIDE:
         darkness.set_alpha(150)
@@ -477,7 +482,7 @@ def raining(dt, rain, darkness, gameplay, passable_gameplay, misc, transitioning
         drop_rect = pygame.Rect(drop[0] - 3, drop[1], 4, drop[3])
         hit_block = any(
             drop_rect.colliderect(block)
-            for block in gameplay + passable_gameplay + misc
+            for block in objects
         )
         if hit_block or drop[1] > screen_size[1] - 100:
             drop[0] = random.randint(0, screen_size[0])
@@ -772,7 +777,7 @@ class BOB:
 
 def level_one():
     global running, dt, raining_channel
-    global outside, rotated_not_pressed_button_art, breaker_box_off, outside_background_x, hue_shift, spinning_technoblade, spinning_technoblade_angle
+    global outside, rotated_left_not_pressed_button_art, breaker_box_off, outside_background_x, hue_shift, spinning_technoblade, spinning_technoblade_angle
     global settings, new_fps, levels_unlocked, achievements
     global current_area, inventory_open, inventory_surface, inventory_rect
 
@@ -1092,7 +1097,7 @@ def level_one():
                             if rect in gameplay:
                                 gameplay.remove(rect)
                         wall0.clear()
-                        rotated_not_pressed_button_art = rotated_pressed_button_art
+                        rotated_left_not_pressed_button_art = rotated_left_pressed_button_art
                         click_sfx.play()
                         clicked = True
 
@@ -1454,7 +1459,7 @@ def level_one():
         #Draw background(s)
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
         if isRaining == True:
-            remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay, passable_gameplay, balcony, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time)
+            remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay + passable_gameplay + balcony, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time)
         if current_area == GROUND_FLOOR or current_area == FIRST_FLOOR:
             screen.blit(creepy_house, (0, 0))
         if current_area == BASEMENT:
@@ -1466,7 +1471,7 @@ def level_one():
         screen.blit(instruction_crouch, instruction_crouch_rect)
         screen.blit(instruction_interact, instruction_interact_rect)
         screen.blit(instruction_open_inventory, instruction_open_inventory_rect)
-        screen.blit(rotated_not_pressed_button_art, button.topleft)
+        screen.blit(rotated_left_not_pressed_button_art, button.topleft)
         for rect in gameplay + entrance:
             screen.blit(crate, rect.topleft)
         for rect in passable_gameplay:
@@ -2434,7 +2439,7 @@ def level_two():
 
         #Drawing rain
         if current_area == OUTSIDE:
-            remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay, passable_gameplay, cave_front, transitioning, OUTSIDE, remainder_time, lightning_duration, lightning_active, lightning_end_time)
+            remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay + passable_gameplay + cave_front, transitioning, OUTSIDE, remainder_time, lightning_duration, lightning_active, lightning_end_time)
         if raining_channel.get_busy() == False:
             raining_channel.play(raining_sfx, loops=-1)
 
@@ -2522,24 +2527,73 @@ def level_two():
 
 def level_three():
     global running, dt
-    global outside
-    global settings, new_fps, levels_unlocked, achievements, game_paused
+    global outside, outside_background_x
+    global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
+
+    outside = stormy_outside
 
     #Objects
     gameplay = [
-
+        pygame.Rect(500, 400, 100, 100),
+        pygame.Rect(550, 300, 50, 50),
+        pygame.Rect(850, 300, 100, 100),
+        pygame.Rect(950, 200, 100, 100),
+        pygame.Rect(950, 100, 100, 100),
+        pygame.Rect(850, 100, 50, 50),
+        pygame.Rect(900, 100, 50, 50),
+        pygame.Rect(900, 150, 50, 50)
     ]
+    buttons = [
+        pygame.Rect(910, 213, 40, 74)
+    ]
+    wall_zero = [
+        pygame.Rect(850, 400, 100, 100)
+    ]
+    gameplay.extend(wall_zero)
 
-    world_objects = gameplay
+    pumpking = pygame.Rect(400, 400, 100, 100)
+
+    world_objects = (gameplay + buttons + [pumpking])
 
     #BOB
-    bob = BOB()
+    bob = BOB(300, 400)
+
+    #Rain and Lightning
+    rain = []
+    for k in range(150):
+        x = random.randint(0, screen_size[0])
+        y = random.randint(0, 100)
+        speed = random.randint(480, 900)
+        length = random.randint(8, 18)
+        rain.append([x, y, speed, length])
+    darkness = pygame.Surface(screen_size)
+    darkness.fill((0, 0, 0))
+    darkness.set_alpha(200)
+    remainder_time = pygame.time.get_ticks() + 5000
+    lightning_duration = 200
+    lightning_active = False
+    lightning_end_time = 0
 
     #Pre main loop variables
+    inventory_open = False
+    settings_open = False
     camera_locked = False
+    walking_paused = True
+    start_x = pumpking.x
+    target_x = start_x + 3000
+    duration = 20
+    elapsed_time = 0
+    previous_progress = 0
+    not_pressed = []
+    not_pressed.extend(buttons)
+    pressed = []
 
     while running == True:
+            
+        #Timing
+        dt_ms = clock.tick(settings["FPS"])
+        dt = dt_ms / 1000
 
         #All current events
         events = pygame.event.get()
@@ -2563,6 +2617,24 @@ def level_three():
                 #If settings are opened
                 if event.key == pygame.K_ESCAPE:
                     game_paused = True
+
+                #Interactions
+                elif event.key == pygame.K_f:
+
+                    #Button pressing
+                    for k in range(len(buttons)):
+                        if bob.rect.colliderect(buttons[k]) and buttons[k] in not_pressed:#
+
+                            #Button 0
+                            if k == 0:
+                                for rect in wall_zero:
+                                    gameplay.remove(rect)
+                                wall_zero.clear()
+
+                            not_pressed.remove(buttons[k])
+                            pressed.append(buttons[k])
+                            click_sfx.play()
+                            break
 
         key = pygame.key.get_pressed()
         collisions = []
@@ -2614,9 +2686,36 @@ def level_three():
                         rect.move_ip(scroll_x, 0)
                     actual_scroll_x = scroll_x
 
+        #Pumpking movement
+        if elapsed_time < duration:
+            elapsed_time += dt
+            progress = min(elapsed_time / duration, 1)
+            pumpking.x += (target_x - start_x) * (progress - previous_progress)
+            previous_progress = progress
+
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
 
         bob.draw(screen)
+
+        for rect in gameplay:
+            if rect.width == 50:
+                screen.blit(small_crate, rect.topleft)
+            else:
+                screen.blit(crate, rect.topleft)
+        for rect in not_pressed:
+            screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
+        for rect in pressed:
+            screen.blit(rotated_right_pressed_button_art, rect.topleft)
+
+        screen.blit(pumpking_art, pumpking.topleft)
+
+        #Drawing rain
+        if current_area == OUTSIDE:
+            remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay, transitioning, OUTSIDE, remainder_time, lightning_duration, lightning_active, lightning_end_time)
+        if raining_channel.get_busy() == False:
+            raining_channel.play(raining_sfx, loops=-1)
+
+        screen.blit(darkness, (0, 0))
 
         draw_inventory()
         
@@ -2653,6 +2752,8 @@ def level_three():
                     pygame.draw.rect(screen, (255, 255, 255), settings_entries[k], 3)
             new_fps_text = small_menu_font.render(new_fps, False, (255, 255, 255))
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
+
+        pygame.display.flip()        
 
 def level_select(events):
     global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text
@@ -2695,7 +2796,7 @@ def level_select(events):
         level_two_text = menu_font.render("Chapter Two", False, (255, 255, 255))
     level_menu.blit(level_two_text, (level_two_rect.topleft[0] + 10, level_two_rect.topleft[1] + 10))
     if levels_unlocked["Chapter 3"] == True:
-        level_two_text = menu_font.render("Chapter Three", False, (255, 255, 255))
+        level_three_text = menu_font.render("Chapter Three", False, (255, 255, 255))
     level_menu.blit(level_three_text, (level_three_rect.topleft[0] + 10, level_three_rect.topleft[1] + 10))
     screen.blit(level_menu, level_menu_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), level_menu_rect, 3)
@@ -2743,13 +2844,17 @@ def achievements_menu(events):
 
 
 def main_menu():
-    global running, dt, settings, levels_unlocked, achievements, hue_shift, spinning_bob_angle, level_select_open, level_menu_just_opened, main_play_button_art, achievements_open, achievements_just_opened
+    global running, dt, settings, levels_unlocked, achievements, LEVELS_UNLOCKED, hue_shift, spinning_bob_angle, level_select_open, level_menu_just_opened, main_play_button_art, achievements_open, achievements_just_opened
 
     #Loading stuff
     settings = load_settings()
     levels_unlocked = load_levels()
     achievements = load_achievements()
 
+    if not os.path.exists(LEVELS_UNLOCKED):
+        LEVELS_UNLOCKED = "levels_unlocked.json"
+
+    
     #Objects
     main_play_button = pygame.Rect(300, 200, 200, 200)
     achievements_button = pygame.Rect(650, 300, 100, 100)
