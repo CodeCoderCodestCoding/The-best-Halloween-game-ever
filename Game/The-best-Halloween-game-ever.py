@@ -697,9 +697,13 @@ class BOB:
         # Artwork
         self.art = bob_art
 
+        #Death
+        self.dying = False
+        self.death_particles = []
+
     def movement(self, dt, key, collisions, game_paused, current_area):
 
-        if game_paused == True:
+        if game_paused == True or self.dying == True:
             return
 
         # Crouching
@@ -774,6 +778,34 @@ class BOB:
         art_x = self.rect.centerx - self.art.get_width() // 2
         art_y = self.rect.bottom - self.art.get_height()
         screen.blit(self.art, (art_x, art_y))
+
+    def start_death(self):
+        if self.dying:
+            return
+        self.death_particles = create_disintegration(bob_art, self.rect.topleft)
+        self.dying = True
+    def update_death(self, dt, screen):
+        if not self.dying:
+            return False
+        for particle in self.death_particles:
+            particle.update(dt)
+            particle.draw(screen)
+        self.death_particles = [
+            p for p in self.death_particles
+            if p.age < p.lifetime
+        ]
+        return len(self.death_particles) == 0
+    def respawn(self, position):
+        self.rect.topleft = position
+        self.rect.height = self.normal_hitbox_height
+        self.y = float(self.rect.y)
+
+        self.velocity_y = 0
+        self.on_ground = True
+        self.isCrouching = False
+
+        self.dying = False
+        self.death_particles = []
 
 def level_one():
     global running, dt, raining_channel
@@ -1941,8 +1973,6 @@ def level_two():
     falling_locked = False
     falling_phase = 0
     falling_fade_speed = 240
-    bob_dying = False
-    bob_particles = []
     miner_direction, other_miner_direction = -1, -1
     transition_stage = 0
     timer_one = 0
@@ -2019,20 +2049,17 @@ def level_two():
                                 for rect in wall_zero:
                                     if rect in gameplay:
                                         gameplay.remove(rect)
-                                wall_zero.clear()
 
                             # Button 1
                             elif k == 1:
                                 for rect in wall_one:
                                     if rect in gameplay:
                                         gameplay.remove(rect)
-                                wall_one.clear()
 
                             elif k == 2:
                                 for rect in wall_two:
                                     if rect in gameplay:
                                         gameplay.remove(rect)
-                                wall_two.clear()
 
                             not_pressed.remove(buttons[k])
                             pressed.append(buttons[k])
@@ -2055,7 +2082,7 @@ def level_two():
         collisions.extend(gameplay + passable_gameplay + cave_floor + cave_ceiling + cave_blocks + cave_blocks_wall)
         if cave_front_has_hitox == True:
             collisions.extend(cave_front)
-        if bob_dying == False:
+        if bob.dying == False:
             bob.movement(dt, key, collisions, game_paused, current_area)
 
         if easter_egg_bob_moving == True:
@@ -2072,7 +2099,7 @@ def level_two():
         #Movement
         scroll_x = 0
         actual_scroll_x = 0
-        if falling_locked == False and easter_egg_one_on == False and bob_dying == False:
+        if falling_locked == False and easter_egg_one_on == False and bob.dying == False:
             if transitioning == False and game_paused == False and doom_is_impending == False and ending_level == False:
                 if key[pygame.K_a] == True:
                     scroll_x = 420 * dt
@@ -2318,9 +2345,8 @@ def level_two():
                     unlock_achievement(achievements)
 
         #Death detection
-        if (any(bob.rect.colliderect(spike.rect) == True for spike in spikes) or (bob.rect.colliderect(miner) == True and miner_dead == False) or (bob.rect.colliderect(other_miner) == True and other_miner_dead == False)) and bob_dying == False:
-            bob_particles = create_disintegration(bob_art, bob.rect.topleft)
-            bob_dying = True
+        if (any(bob.rect.colliderect(spike.rect) == True for spike in spikes) or (bob.rect.colliderect(miner) == True and miner_dead == False) or (bob.rect.colliderect(other_miner) == True and other_miner_dead == False)):
+            bob.start_death()
 
         #Drawing screen
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
@@ -2328,39 +2354,31 @@ def level_two():
             cave_background_x = scroll_background(cave_bg, cave_background_x, actual_scroll_x)
 
         #Drawing BOB
-        if bob_dying == False:
+        if bob.dying == False:
             bob.draw(screen)
         else:
-            #Death animation
-            for particle in bob_particles:
-                particle.update(dt)
-                particle.draw(screen)
-
-            bob_particles = [
-                p for p in bob_particles
-                if p.age < p.lifetime
-            ]
+            bob.update_death(dt, screen)
 
         #Respawn
-        if bob_dying == True and len(bob_particles) == 0:
+        if bob.dying == True and not bob.death_particles:
             if checkpoint is not None:
                 if pygame.mixer.music.get_busy() == True:
                     pygame.mixer.music.play(start=4.5)
-                bob.rect.topleft = checkpoint["bob_pos"]
-                bob.rect.height = bob.normal_hitbox_height
-                bob.y = float(bob.rect.y)
-                bob.velocity_y = 0
-                bob.on_ground = True
-                bob.isCrouching = False
+                bob.respawn(checkpoint["bob_pos"])
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
+                not_pressed.clear()
+                not_pressed.extend(buttons)
+                pressed.clear()
+                gameplay.extend(wall_zero + wall_one + wall_two)
                 cave_background_x = checkpoint["cave_background_x"]
                 camera_locked = False
                 falling_locked = False
                 falling_phase = 0
                 miner_vector = pygame.Vector2(miner.topleft)
                 other_miner_vector = pygame.Vector2(other_miner.topleft)
-            bob_dying = False
+            else:
+                bob.dying = False
 
         #Drawing objects
         for rect in cave_front:
@@ -2542,7 +2560,13 @@ def level_three():
         pygame.Rect(950, 100, 100, 100),
         pygame.Rect(850, 100, 50, 50),
         pygame.Rect(900, 100, 50, 50),
-        pygame.Rect(900, 150, 50, 50)
+        pygame.Rect(900, 150, 50, 50),
+        pygame.Rect(1100, 400, 100, 100),
+        pygame.Rect(1200, 400, 100, 100),
+        pygame.Rect(1300, 400, 100, 100),
+        pygame.Rect(1400, 400, 100, 100),
+        pygame.Rect(1300, 250, 100, 100),
+        pygame.Rect(1400, 150, 100, 100)
     ]
     buttons = [
         pygame.Rect(910, 213, 40, 74)
@@ -2551,10 +2575,14 @@ def level_three():
         pygame.Rect(850, 400, 100, 100)
     ]
     gameplay.extend(wall_zero)
+    spikes = [
+        Spike(1100, 300, False),
+        Spike(1400, 250, True)
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
 
-    world_objects = (gameplay + buttons + [pumpking])
+    world_objects = (gameplay + buttons + [pumpking] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #BOB
     bob = BOB(300, 400)
@@ -2576,6 +2604,7 @@ def level_three():
     lightning_end_time = 0
 
     #Pre main loop variables
+    checkpoint = None
     inventory_open = False
     settings_open = False
     camera_locked = False
@@ -2594,6 +2623,14 @@ def level_three():
         #Timing
         dt_ms = clock.tick(settings["FPS"])
         dt = dt_ms / 1000
+
+        #Initial checkpoint
+        if checkpoint is None:
+            checkpoint = {
+                "bob_pos": bob.rect.topleft,
+                "world_positions": [rect.topleft for rect in world_objects],
+                "outside_background_x": outside_background_x
+            }
 
         #All current events
         events = pygame.event.get()
@@ -2623,13 +2660,12 @@ def level_three():
 
                     #Button pressing
                     for k in range(len(buttons)):
-                        if bob.rect.colliderect(buttons[k]) and buttons[k] in not_pressed:#
+                        if bob.rect.colliderect(buttons[k]) and buttons[k] in not_pressed:
 
                             #Button 0
                             if k == 0:
                                 for rect in wall_zero:
                                     gameplay.remove(rect)
-                                wall_zero.clear()
 
                             not_pressed.remove(buttons[k])
                             pressed.append(buttons[k])
@@ -2693,9 +2729,34 @@ def level_three():
             pumpking.x += (target_x - start_x) * (progress - previous_progress)
             previous_progress = progress
 
+        #Deat detection
+        if any(bob.rect.colliderect(spike.rect) for spike in spikes):
+            bob.start_death()
+
+        #Checkpoints
+        if bob.dying == True and not bob.death_particles:
+            if checkpoint is not None:
+                bob.respawn(checkpoint["bob_pos"])
+                for rect, pos in zip(world_objects, checkpoint["world_positions"]):
+                    rect.topleft = pos
+                outside_background_x = checkpoint["outside_background_x"]
+                not_pressed.clear()
+                not_pressed.extend(buttons)
+                pressed.clear()
+                gameplay.extend(wall_zero)
+                camera_locked = False
+                elapsed_time = 0
+                previous_progress = 0
+
+
+        #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
 
-        bob.draw(screen)
+        #Drawing BOB
+        if bob.dying == False:
+            bob.draw(screen)
+        else:
+            bob.update_death(dt, screen)
 
         for rect in gameplay:
             if rect.width == 50:
@@ -2706,6 +2767,11 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
+        for spike in spikes:
+            if spike.flipped == True:
+                screen.blit(pygame.transform.flip(spike_art, False, True), spike.image_rect.topleft)
+            else:
+                screen.blit(spike_art, spike.image_rect.topleft)
 
         screen.blit(pumpking_art, pumpking.topleft)
 
