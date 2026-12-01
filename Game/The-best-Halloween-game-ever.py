@@ -2566,7 +2566,20 @@ def level_three():
         pygame.Rect(1300, 400, 100, 100),
         pygame.Rect(1400, 400, 100, 100),
         pygame.Rect(1300, 250, 100, 100),
-        pygame.Rect(1400, 150, 100, 100)
+        pygame.Rect(1400, 150, 100, 100),
+        pygame.Rect(2100, 400, 100, 100),
+        pygame.Rect(2300, 100, 100, 100),
+        pygame.Rect(2500, 100, 100, 100),
+        pygame.Rect(2800, 400, 100, 100),
+        pygame.Rect(2900, 300, 100, 100),
+        pygame.Rect(3100, 300, 100, 100)
+    ]
+    fake_gameplay = [
+        pygame.Rect(3000, 300, 100, 100)
+    ]
+    passable_gameplay = [
+        pygame.Rect(1600, 300, 100, 20),
+        pygame.Rect(2000, 300, 100, 20)
     ]
     buttons = [
         pygame.Rect(910, 213, 40, 74)
@@ -2576,13 +2589,31 @@ def level_three():
     ]
     gameplay.extend(wall_zero)
     spikes = [
-        Spike(1100, 300, False),
-        Spike(1400, 250, True)
+        Spike(1120, 300, False),
+        Spike(1400, 250, True),
+        Spike(1500, 400, False),
+        Spike(1600, 400, False),
+        Spike(1700, 400, False),
+        Spike(1800, 400, False),
+        Spike(1900, 400, False),
+        Spike(2000, 400, False),
+        Spike(2300, 400, False),
+        Spike(2300, 200, True),
+        Spike(2500, 400, False),
+        Spike(2500, 200, True),
+        Spike(2900, 400, False),
+        Spike(3000, 400, False),
+        Spike(3100, 400, False)
     ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
 
-    world_objects = (gameplay + buttons + [pumpking] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+
+    #Dimness ig?
+    fake_filter = pygame.Surface((100, 100))
+    fake_filter.fill((0, 0, 0))
+    fake_filter.set_alpha(64)
 
     #BOB
     bob = BOB(300, 400)
@@ -2674,7 +2705,7 @@ def level_three():
 
         key = pygame.key.get_pressed()
         collisions = []
-        collisions.extend(gameplay)
+        collisions.extend(gameplay + passable_gameplay)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
         #Movement
@@ -2758,11 +2789,17 @@ def level_three():
         else:
             bob.update_death(dt, screen)
 
+        #Drawing objects
         for rect in gameplay:
             if rect.width == 50:
                 screen.blit(small_crate, rect.topleft)
             else:
                 screen.blit(crate, rect.topleft)
+        for rect in fake_gameplay:
+            screen.blit(crate, rect.topleft)
+            screen.blit(fake_filter, rect.topleft)
+        for rect in passable_gameplay:
+            screen.blit(passable_art, rect.topleft)
         for rect in not_pressed:
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
