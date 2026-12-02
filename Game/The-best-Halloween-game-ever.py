@@ -155,9 +155,9 @@ tome_content_rect = pygame.Rect(25, 25, 750, 550)
 inventory_title = menu_font.render("Inventory", False, (255, 255, 255))
 inventory_title_rect = inventory_title.get_rect(topleft = (350, 50))
 
-def update_text(font, text, colour, height):
+def update_text(font, text, colour, x, height):
     rendered_text = font.render(str(text), False, colour)
-    return [rendered_text, rendered_text.get_rect(topleft=(550, 250 + 30*height))]
+    return [rendered_text, rendered_text.get_rect(topleft=(x, 250 + 30*height))]
 
 #Loading background function
 def load_background(image_path, screen_size):
@@ -2476,12 +2476,12 @@ def level_two():
                 other_miner.topleft = round(other_miner_vector.x), round(other_miner_vector.y)
 
             if end_chase == True:
-                screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), -7)[1])
+                screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - chase_ended >= 15000:
                     achievements["I wanna run away..."] = True
                     unlock_achievement(achievements)
             else:
-                screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), -7)[1])
+                screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - pygame.time.get_ticks() <= 0:
                     doom_is_impending = True
             screen.blit(employment_art, employment.topleft)
@@ -2572,10 +2572,14 @@ def level_three():
         pygame.Rect(2500, 100, 100, 100),
         pygame.Rect(2800, 400, 100, 100),
         pygame.Rect(2900, 300, 100, 100),
-        pygame.Rect(3100, 300, 100, 100)
+        pygame.Rect(3100, 300, 100, 100),
+        pygame.Rect(3400, 300, 100, 100),
+        pygame.Rect(3500, 400, 100, 100)
     ]
     fake_gameplay = [
-        pygame.Rect(3000, 300, 100, 100)
+        pygame.Rect(3000, 300, 100, 100),
+        pygame.Rect(3200, 300, 100, 100),
+        pygame.Rect(3300, 300, 100, 100)
     ]
     passable_gameplay = [
         pygame.Rect(1600, 300, 100, 20),
@@ -2589,6 +2593,7 @@ def level_three():
     ]
     gameplay.extend(wall_zero)
     spikes = [
+        Spike(650, 400, False),
         Spike(1120, 300, False),
         Spike(1400, 250, True),
         Spike(1500, 400, False),
@@ -2608,7 +2613,9 @@ def level_three():
 
     pumpking = pygame.Rect(400, 400, 100, 100)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
+
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking, camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2641,8 +2648,8 @@ def level_three():
     camera_locked = False
     walking_paused = True
     start_x = pumpking.x
-    target_x = start_x + 3000
-    duration = 20
+    target_x = start_x + 3500
+    duration = 15
     elapsed_time = 0
     previous_progress = 0
     not_pressed = []
@@ -2753,6 +2760,10 @@ def level_three():
                         rect.move_ip(scroll_x, 0)
                     actual_scroll_x = scroll_x
 
+        #Collision thingies
+        if bob.rect.colliderect(camera_lock_rect) == True:
+            camera_locked = True
+
         #Pumpking movement
         if elapsed_time < duration:
             elapsed_time += dt
@@ -2819,6 +2830,8 @@ def level_three():
             raining_channel.play(raining_sfx, loops=-1)
 
         screen.blit(darkness, (0, 0))
+
+        screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
 
         draw_inventory()
         
@@ -3043,24 +3056,24 @@ def main_menu():
         screen.blit(achievements_button_art, achievements_button.topleft)
 
         if chance == 1000000000:
-            screen.blit(update_text(splash_text_font, "If you are reading this", (255, 255, 255), 0)[0], update_text(splash_text_font, "If you are reading this", (255, 255, 255), 0)[1])
-            screen.blit(update_text(splash_text_font, "You should buy some lottery tickets", (255, 255, 255), 1)[0], update_text(splash_text_font, "You should buy some lottery tickets", (255, 255, 255), 1)[1])
+            screen.blit(update_text(splash_text_font, "If you are reading this", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "If you are reading this", (255, 255, 255), 550, 0)[1])
+            screen.blit(update_text(splash_text_font, "You should buy some lottery tickets", (255, 255, 255), 550, 1)[0], update_text(splash_text_font, "You should buy some lottery tickets", (255, 255, 255), 550, 1)[1])
         elif chance >= 999999000:
-            screen.blit(update_text(splash_text_font, "TheChickenIsOnFire", (255, 255, 255), 0)[0], update_text(splash_text_font, "TheChickenIsOnFire", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "TheChickenIsOnFire", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "TheChickenIsOnFire", (255, 255, 255), 550, 0)[1])
         elif chance >= 999000000:
-            screen.blit(update_text(splash_text_font, "This is the third rarest message", (255, 255, 255), 0)[0], update_text(splash_text_font, "This is the third rarest message", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "This is the third rarest message", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "This is the third rarest message", (255, 255, 255), 550, 0)[1])
         elif chance >= 990000000:
-            screen.blit(update_text(splash_text_font, "Top 1% of people", (255, 255, 255), 0)[0], update_text(splash_text_font, "Top 1% of people", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "Top 1% of people", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "Top 1% of people", (255, 255, 255), 550, 0)[1])
         elif chance >= 900000000:
-            screen.blit(update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 0)[0], update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 550, 0)[1])
         elif chance >= 700000000:
-            screen.blit(update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 0)[0], update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "Say hi to BOB.", 550, (255, 255, 255), 0)[1])
         elif chance >= 400000000:
-            screen.blit(update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 0)[0], update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 550, 0)[1])
         else:
-            screen.blit(update_text(splash_text_font, "This is the default message", (255, 255, 255), 0)[0], update_text(splash_text_font, "This is the default message", (255, 255, 255), 0)[1])
-            screen.blit(update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 1)[0], update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 1)[1])
-            screen.blit(update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 2)[0], update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 2)[1])
+            screen.blit(update_text(splash_text_font, "This is the default message", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "This is the default message", (255, 255, 255), 550, 0)[1])
+            screen.blit(update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 550, 1)[0], update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 550, 1)[1])
+            screen.blit(update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 550, 2)[0], update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 550, 2)[1])
 
         if level_select_open == True:
             level_select(events)
