@@ -264,6 +264,7 @@ not_pressed_button_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Button (not 
 passable_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable crate.png")
 pressed_button_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Button (pressed).png")
 small_crate = load_art(ASSETS_DIR / "Art" / "Objects" / "Small crate.png")
+pumpking_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Pumpking.png")
 
 menu_other_ghost_art = pygame.transform.flip(menu_ghost_art, True, False)
 other_ghost_art = pygame.transform.flip(ghost_art, True, False)
@@ -329,7 +330,6 @@ exclamation_mark_art = load_art(ASSETS_DIR / "Art" / "Objects" / "!.png")
 flint_and_steel_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Flint and steel.png") #Design borrowed from Minecraft
 miner_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Miner.png")
 miner_art.set_alpha(128)
-pumpking_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Pumpking.png")
 spike_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Spike.png")
 
 #Transforms
@@ -337,6 +337,9 @@ cave_ceiling_art = pygame.transform.flip(cave_floor_art, False, True)
 other_miner_art = pygame.transform.flip(miner_art, True, False)
 other_miner_art.set_alpha(128)
 upside_down_cave_block_art = pygame.transform.flip(cave_block_art, False, True)
+
+#Chatper Three art
+castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
 
 #Game icon
 pygame.display.set_icon(ghost_art)
@@ -2544,7 +2547,7 @@ def level_two():
         pygame.display.flip()
 
 def level_three():
-    global running, dt
+    global running, dt, transitioning
     global outside, outside_background_x
     global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
@@ -2612,10 +2615,11 @@ def level_three():
     ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
+    castle_door = pygame.Rect(3900, 300, 100, 200)
 
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking, camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking, castle_door,  camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2648,13 +2652,17 @@ def level_three():
     camera_locked = False
     walking_paused = True
     start_x = pumpking.x
-    target_x = start_x + 3500
+    target_x = start_x + 3700
     duration = 15
     elapsed_time = 0
+    progress = 0
     previous_progress = 0
     not_pressed = []
     not_pressed.extend(buttons)
     pressed = []
+    door_timer_started = False
+    time_until_door_closes = 0
+    transitioning = False
 
     while running == True:
             
@@ -2711,58 +2719,60 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = []
+        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else [])]
         collisions.extend(gameplay + passable_gameplay)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
         #Movement
         scroll_x = 0
         actual_scroll_x = 0
-        if key[pygame.K_a] == True:
-            scroll_x = 420 * dt
-        if key[pygame.K_d] == True:
-            scroll_x = -420 * dt
-        isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
-        if isMoving == True:
-            if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
-                sound_to_play = walking_grass_sfx
-            elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
-                sound_to_play = walking_stone_sfx
+        if transitioning == False and game_paused == False:
+            if key[pygame.K_a] == True:
+                scroll_x = 420 * dt
+            if key[pygame.K_d] == True:
+                scroll_x = -420 * dt
+            isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
+            if isMoving == True:
+                if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
+                    sound_to_play = walking_grass_sfx
+                elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
+                    sound_to_play = walking_stone_sfx
+                else:
+                    sound_to_play = walking_wood_sfx
+                if walking_channel.get_sound() != sound_to_play:
+                    walking_channel.stop()
+                    walking_channel.play(sound_to_play, loops=-1)
+                    walking_paused = False
+                elif walking_paused == True:
+                    walking_channel.unpause()
+                    walking_paused = False
+                elif walking_channel.get_busy() == False:
+                    walking_channel.play(sound_to_play, loops=-1)
             else:
-                sound_to_play = walking_wood_sfx
-            if walking_channel.get_sound() != sound_to_play:
-                walking_channel.stop()
-                walking_channel.play(sound_to_play, loops=-1)
-                walking_paused = False
-            elif walking_paused == True:
-                walking_channel.unpause()
-                walking_paused = False
-            elif walking_channel.get_busy() == False:
-                walking_channel.play(sound_to_play, loops=-1)
-        else:
-            if walking_paused == False:
-                walking_channel.pause()
-                walking_paused = True
-        if scroll_x != 0:
-            if camera_locked == True:
-                future_hitbox = bob.rect.move(-scroll_x, 0)
-                if not any(future_hitbox.colliderect(rect) for rect in collisions):
-                    bob.rect.x -= scroll_x
-            else:
-                can_scroll = True
-                for rect in gameplay:
-                    future_rect = rect.move(scroll_x, 0)
-                    if bob.rect.colliderect(future_rect) == True:
-                        can_scroll = False
-                        break
-                if can_scroll == True:
-                    for rect in world_objects:
-                        rect.move_ip(scroll_x, 0)
-                    actual_scroll_x = scroll_x
+                if walking_paused == False:
+                    walking_channel.pause()
+                    walking_paused = True
+            if scroll_x != 0:
+                if camera_locked == True:
+                    future_hitbox = bob.rect.move(-scroll_x, 0)
+                    if not any(future_hitbox.colliderect(rect) for rect in collisions):
+                        bob.rect.x -= scroll_x
+                else:
+                    can_scroll = True
+                    for rect in gameplay + (castle_door if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []):
+                        future_rect = rect.move(scroll_x, 0)
+                        if bob.rect.colliderect(future_rect) == True:
+                            can_scroll = False
+                            break
+                    if can_scroll == True:
+                        for rect in world_objects:
+                            rect.move_ip(scroll_x, 0)
+                        actual_scroll_x = scroll_x
 
         #Collision thingies
         if bob.rect.colliderect(camera_lock_rect) == True:
             camera_locked = True
+            castle_door.right = screen_size[0]
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -2770,6 +2780,17 @@ def level_three():
             progress = min(elapsed_time / duration, 1)
             pumpking.x += (target_x - start_x) * (progress - previous_progress)
             previous_progress = progress
+        if progress == 1 and door_timer_started == False:
+            time_until_door_closes = pygame.time.get_ticks()
+            door_timer_started = True
+
+        #Transition into house
+        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000:
+            transitioning = True
+        print(pygame.time.get_ticks() - time_until_door_closes, transitioning)
+
+        if transitioning == True:
+            alpha_fade(darkness, darkness.get_alpha(), 255, 240)
 
         #Deat detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes):
@@ -2789,16 +2810,8 @@ def level_three():
                 camera_locked = False
                 elapsed_time = 0
                 previous_progress = 0
-
-
         #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
-
-        #Drawing BOB
-        if bob.dying == False:
-            bob.draw(screen)
-        else:
-            bob.update_death(dt, screen)
 
         #Drawing objects
         for rect in gameplay:
@@ -2815,12 +2828,23 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
+
+        screen.blit(castle_door_art, castle_door.topleft)
+
+        #Drawing BOB
+        if bob.dying == False:
+            bob.draw(screen)
+        else:
+            bob.update_death(dt, screen)
+
+        #Drawing spikes
         for spike in spikes:
             if spike.flipped == True:
                 screen.blit(pygame.transform.flip(spike_art, False, True), spike.image_rect.topleft)
             else:
                 screen.blit(spike_art, spike.image_rect.topleft)
 
+        #Drawing Pumpking   
         screen.blit(pumpking_art, pumpking.topleft)
 
         #Drawing rain
@@ -2831,7 +2855,8 @@ def level_three():
 
         screen.blit(darkness, (0, 0))
 
-        screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
+        if transitioning == False:
+            screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
 
         draw_inventory()
         
@@ -2869,7 +2894,7 @@ def level_three():
             new_fps_text = small_menu_font.render(new_fps, False, (255, 255, 255))
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
 
-        pygame.display.flip()        
+        pygame.display.flip()
 
 def level_select(events):
     global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text
@@ -3067,7 +3092,7 @@ def main_menu():
         elif chance >= 900000000:
             screen.blit(update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "This is NOT a Nintendo game", (255, 255, 255), 550, 0)[1])
         elif chance >= 700000000:
-            screen.blit(update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "Say hi to BOB.", 550, (255, 255, 255), 0)[1])
+            screen.blit(update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "Say hi to BOB.", (255, 255, 255), 550, 0)[1])
         elif chance >= 400000000:
             screen.blit(update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 550, 0)[0], update_text(splash_text_font, "The cake is a lie", (255, 255, 255), 550, 0)[1])
         else:
