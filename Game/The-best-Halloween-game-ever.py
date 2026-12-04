@@ -339,7 +339,11 @@ other_miner_art.set_alpha(128)
 upside_down_cave_block_art = pygame.transform.flip(cave_block_art, False, True)
 
 #Chatper Three art
+brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
+
+#Transforms
+other_brick_art = pygame.transform.flip(brick_art, True, False)
 
 #Game icon
 pygame.display.set_icon(ghost_art)
@@ -2613,13 +2617,17 @@ def level_three():
         Spike(3000, 400, False),
         Spike(3100, 400, False)
     ]
+    brick_wall = [
+        pygame.Rect(3930, 100*k, 100, 100)
+        for k in range(4)
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
-    castle_door = pygame.Rect(3900, 300, 100, 200)
+    castle_door = pygame.Rect(3930, 300, 100, 200)
 
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + [pumpking, castle_door,  camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + [pumpking, castle_door,  camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2662,6 +2670,7 @@ def level_three():
     pressed = []
     door_timer_started = False
     time_until_door_closes = 0
+    bob_in_house = False
     transitioning = False
 
     while running == True:
@@ -2719,7 +2728,7 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else [])]
+        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3)]
         collisions.extend(gameplay + passable_gameplay)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
@@ -2772,7 +2781,8 @@ def level_three():
         #Collision thingies
         if bob.rect.colliderect(camera_lock_rect) == True:
             camera_locked = True
-            castle_door.right = screen_size[0]
+        if bob.rect.colliderect(castle_door) == True:
+            bob_in_house = True
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -2785,9 +2795,8 @@ def level_three():
             door_timer_started = True
 
         #Transition into house
-        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000:
+        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 and bob_in_house == True:
             transitioning = True
-        print(pygame.time.get_ticks() - time_until_door_closes, transitioning)
 
         if transitioning == True:
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
@@ -2828,6 +2837,8 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
+        for rect in brick_wall:
+            screen.blit(brick_art, rect.topleft)
 
         screen.blit(castle_door_art, castle_door.topleft)
 
