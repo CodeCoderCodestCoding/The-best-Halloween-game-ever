@@ -184,6 +184,7 @@ lightning6 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning6.pn
 creepy_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Creepy House.png", screen_size)
 basement_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Basement background.png", screen_size)
 cave_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Cave background.png", screen_size)
+pumpkings_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Pumpking's house.png" , screen_size)
 
 #Scroll background
 def scroll_background(surface, background_x, speed):
@@ -340,6 +341,7 @@ upside_down_cave_block_art = pygame.transform.flip(cave_block_art, False, True)
 
 #Chatper Three art
 brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
+cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
 
 #Transforms
@@ -537,6 +539,7 @@ FIRST_FLOOR = "First floor"
 CAVE = "Cave"
 CAVE_TOP = "Cave top"
 CAVE_BOTTOM = "Cave bottom"
+HOUSE = "House"
 current_area = OUTSIDE
 current_sub_area = None
 transitioning = False
@@ -2551,7 +2554,7 @@ def level_two():
         pygame.display.flip()
 
 def level_three():
-    global running, dt, transitioning
+    global running, dt, transitioning, current_area , current_sub_area
     global outside, outside_background_x
     global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
@@ -2621,13 +2624,21 @@ def level_three():
         pygame.Rect(3930, 100*k, 100, 100)
         for k in range(4)
     ]
+    floor = [
+        pygame.Rect(100*k + 3930, 500, 100, 100)
+        for k in range(8)
+        if k != 3
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
     castle_door = pygame.Rect(3930, 300, 100, 200)
+    table = pygame.Rect(4330, 400, 150, 100)
+    cake = pygame.Rect(4355, 300, 100, 100)
+    chair = pygame.Rect(4530, 300, 100, 200)
 
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + [pumpking, castle_door,  camera_lock_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + [pumpking, castle_door,  camera_lock_rect, table, cake, chair] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2654,6 +2665,7 @@ def level_three():
     lightning_end_time = 0
 
     #Pre main loop variables
+    current_area = OUTSIDE
     checkpoint = None
     inventory_open = False
     settings_open = False
@@ -2800,6 +2812,9 @@ def level_three():
 
         if transitioning == True:
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
+            current_area = HOUSE
+            for rect in world_objects + [bob.rect]:
+                rect.move_ip(-800, 0)
 
         #Deat detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes):
@@ -2837,10 +2852,13 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
-        for rect in brick_wall:
+        for rect in brick_wall + floor:
             screen.blit(brick_art, rect.topleft)
 
         screen.blit(castle_door_art, castle_door.topleft)
+        screen.blit(dining_table_art, table.topleft)
+        screen.blit(cake_art, cake.topleft)
+        screen.blit(other_chair_art, chair.topleft)
 
         #Drawing BOB
         if bob.dying == False:
