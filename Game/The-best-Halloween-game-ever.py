@@ -25,7 +25,8 @@ SETTINGS_FILE = "settings.json"
 bootstrap_settings = {
     "Checked tickboxes": [],
     "Epilepsy safety": False,
-    "FPS": 60
+    "FPS": 60,
+    "Death sfx off": True
 }
 def load_settings():
     if os.path.exists(SETTINGS_FILE):
@@ -117,6 +118,7 @@ settings_menu_title_rect = settings_menu_title.get_rect(topleft = (325, 100))
 
 settings_text = [
     small_menu_font.render("Epilepsy Safety:", False, (255, 255, 255)),
+    small_menu_font.render("Death SFX Off:", False, (255, 255, 255)),
     small_menu_font.render("FPS:", False, (255, 255, 255))
 ]
 
@@ -370,6 +372,7 @@ spinning_bob_angle = 0
 #Loading SFX
 balcony_creaking_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Balcony creaking.mp3")
 click_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Button clicked.mp3")
+death_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Death.mp3")
 easter_egg_one_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Easter egg one.mp3")
 electricity_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Static.mp3")
 explosion_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Explosion.mp3")
@@ -380,6 +383,7 @@ jump_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Jump.mp3")
 landing_grass_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Landing on grass.mp3")
 landing_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Landing.mp3")
 nomnomnom_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Nom nom nom.mp3")
+pumpkings_laugh = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Pumpking's laugh.mp3")
 raining_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Raining.mp3")
 running_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Running.mp3")
 ready_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Ready!.mp3")
@@ -410,10 +414,11 @@ settings_menu.fill((0, 0, 0))
 settings_menu_outline = pygame.Rect(25, 25, 750, 550)
 settings_exit_button = pygame.Rect(700, 50, 50, 50)
 settings_checkboxes = [
-    pygame.Rect(600, 150, 50, 50)
+    pygame.Rect(600, 150, 50, 50),
+    pygame.Rect(600, 210, 50, 50)
 ]
 settings_entries = [
-    pygame.Rect(550, 210, 100, 50)
+    pygame.Rect(550, 270, 100, 50)
 ]
 entry_active = []
 new_fps = ""
@@ -440,6 +445,8 @@ def open_pause_menu(cursor_pos, play_button, exit_button, settings_button, setti
                     settings["Checked tickboxes"].append(k)
                 if k == 0:
                     settings["Epilepsy safety"] = not settings["Epilepsy safety"]
+                elif k == 1:
+                    settings["Death sfx off"] = not settings["Death sfx off"]
                 save_settings(settings)
         for k in range(len(settings_entries)):
             if settings_entries[k].collidepoint(cursor_pos) == True:
@@ -609,7 +616,7 @@ class DisintegrationParticle:
         speed = random.uniform(30, 150)
         self.vx = math.cos(angle) * speed
         self.vy = math.sin(angle) * speed
-        self.lifetime = random.uniform(0.3, 0.6)
+        self.lifetime = random.uniform(0.9, 1.7)
         self.age = 0
 
     def update(self, dt):
@@ -793,6 +800,8 @@ class BOB:
         if self.dying:
             return
         self.death_particles = create_disintegration(bob_art, self.rect.topleft)
+        if settings["Death sfx off"] == True:
+            death_sfx.play()
         self.dying = True
     def update_death(self, dt, screen):
         if not self.dying:
@@ -1992,6 +2001,7 @@ def level_two():
     is_being_chased = False
     doom_is_impending = False
     chase_timer = 0
+    death_pause_started = None
     end_chase = False
     miner_dead = False
     miner_particles = []
@@ -2356,7 +2366,10 @@ def level_two():
 
         #Death detection
         if (any(bob.rect.colliderect(spike.rect) == True for spike in spikes) or (bob.rect.colliderect(miner) == True and miner_dead == False) or (bob.rect.colliderect(other_miner) == True and other_miner_dead == False)):
-            bob.start_death()
+            if bob.dying == False:
+                bob.start_death()
+                if is_being_chased == True and end_chase == False:
+                    death_pause_started = pygame.time.get_ticks()
 
         #Drawing screen
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
@@ -2372,15 +2385,16 @@ def level_two():
         #Respawn
         if bob.dying == True and not bob.death_particles:
             if checkpoint is not None:
+                if death_pause_started is not None:
+                    paused_duration = pygame.time.get_ticks() - death_pause_started
+                    if end_chase == False:
+                        chase_timer += paused_duration
+                    death_pause_started = None
                 if pygame.mixer.music.get_busy() == True:
                     pygame.mixer.music.play(start=4.5)
                 bob.respawn(checkpoint["bob_pos"])
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
-                not_pressed.clear()
-                not_pressed.extend(buttons)
-                pressed.clear()
-                gameplay.extend(wall_zero + wall_one + wall_two)
                 cave_background_x = checkpoint["cave_background_x"]
                 camera_locked = False
                 falling_locked = False
@@ -2491,7 +2505,9 @@ def level_two():
                     achievements["I wanna run away..."] = True
                     unlock_achievement(achievements)
             else:
-                screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - pygame.time.get_ticks() if chase_timer - pygame.time.get_ticks() >= -30000 else 0) / 1000}", (255, 255, 255), 550, -7)[1])
+                chase_now = (death_pause_started if death_pause_started is not None else pygame.time.get_ticks())
+                remaining_time = max(0, 30000 + chase_timer - chase_now)
+                screen.blit(update_text(timer_font, f"Time: {remaining_time / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {remaining_time / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - pygame.time.get_ticks() <= 0:
                     doom_is_impending = True
             screen.blit(employment_art, employment.topleft)
@@ -2625,9 +2641,12 @@ def level_three():
         for k in range(4)
     ]
     floor = [
-        pygame.Rect(100*k + 3930, 500, 100, 100)
+        pygame.Rect(100*k + 4030, 500, 100, 100)
         for k in range(8)
-        if k != 3
+    ]
+    tower_base = [
+        pygame.Rect(100*k + 4030, 2700, 100, 100)
+        for k in range(8)
     ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
@@ -2635,10 +2654,12 @@ def level_three():
     table = pygame.Rect(4330, 400, 150, 100)
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
+    invisible_wall = pygame.Rect(4330, 0, 10, 600)
+    laugh_rect = pygame.Rect(4230, 700, 100, 100)
 
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + [pumpking, castle_door,  camera_lock_rect, table, cake, chair] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2684,6 +2705,10 @@ def level_three():
     time_until_door_closes = 0
     bob_in_house = False
     transitioning = False
+    transition_stage = 0
+    transition_completed = False
+    has_laughed = False
+    bossfight_timer = None
 
     while running == True:
             
@@ -2740,8 +2765,8 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3)]
-        collisions.extend(gameplay + passable_gameplay)
+        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall]
+        collisions.extend(gameplay + passable_gameplay + tower_base)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
         #Movement
@@ -2780,7 +2805,7 @@ def level_three():
                         bob.rect.x -= scroll_x
                 else:
                     can_scroll = True
-                    for rect in gameplay + (castle_door if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []):
+                    for rect in gameplay + ([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []):
                         future_rect = rect.move(scroll_x, 0)
                         if bob.rect.colliderect(future_rect) == True:
                             can_scroll = False
@@ -2795,6 +2820,11 @@ def level_three():
             camera_locked = True
         if bob.rect.colliderect(castle_door) == True:
             bob_in_house = True
+        if bob.rect.colliderect(laugh_rect) == True and has_laughed == False:
+            pumpkings_laugh.play()
+            has_laughed = True
+            transitioning = True
+            transition_stage = 2
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -2807,14 +2837,41 @@ def level_three():
             door_timer_started = True
 
         #Transition into house
-        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 and bob_in_house == True:
+        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 and bob_in_house == True and transition_completed == False and transitioning == False:
             transitioning = True
 
         if transitioning == True:
-            alpha_fade(darkness, darkness.get_alpha(), 255, 240)
-            current_area = HOUSE
-            for rect in world_objects + [bob.rect]:
-                rect.move_ip(-800, 0)
+            if transition_stage == 0:
+                alpha_fade(darkness, darkness.get_alpha(), 255, 240)
+                if darkness.get_alpha() >= 255:
+                    current_area = HOUSE
+                    for rect in world_objects + [bob.rect]:
+                        rect.move_ip(-800, 0)
+                    pumpking.topleft = (500, 300)
+                    bob.rect.topleft = (0, 400)
+                    transition_stage = 1
+            elif transition_stage == 1:
+                alpha_fade(darkness, darkness.get_alpha(), 200, 240)
+                if darkness.get_alpha() <= 200:
+                    transition_stage = 0
+                    transitioning = False
+                    transition_completed = True
+            elif transition_stage == 2:
+                alpha_fade(darkness, darkness.get_alpha(), 255, 240)
+                if darkness.get_alpha() >= 255:
+                    for rect in world_objects:
+                        rect.move_ip(0, -2400)
+                    bob.rect.topleft = (350, 200)
+                    transition_stage = 3
+            elif transition_stage == 3:
+                pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Bossfight music.mp3")
+                pygame.mixer.music.play()
+                if bossfight_timer is None:
+                    bossfight_timer = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - bossfight_timer >= 3000:
+                    alpha_fade(darkness, darkness.get_alpha(), 175, 240)
+                    if darkness.get_alpha() <= 175:
+                        transitioning = False
 
         #Deat detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes):
@@ -2834,8 +2891,11 @@ def level_three():
                 camera_locked = False
                 elapsed_time = 0
                 previous_progress = 0
+
         #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
+        if current_area == HOUSE:
+            screen.blit(pumpkings_house, (0, 0))
 
         #Drawing objects
         for rect in gameplay:
@@ -2852,8 +2912,11 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
-        for rect in brick_wall + floor:
-            screen.blit(brick_art, rect.topleft)
+        for k, rect in enumerate(brick_wall + floor + tower_base):
+            if k % 2 == 0:
+                screen.blit(brick_art, rect.topleft)
+            else:
+                screen.blit(other_brick_art, rect.topleft)
 
         screen.blit(castle_door_art, castle_door.topleft)
         screen.blit(dining_table_art, table.topleft)
