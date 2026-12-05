@@ -187,6 +187,7 @@ creepy_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Creepy Hous
 basement_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Basement background.png", screen_size)
 cave_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Cave background.png", screen_size)
 pumpkings_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Pumpking's house.png" , screen_size)
+bossfight_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Bossfight background.jpg", screen_size)
 
 #Scroll background
 def scroll_background(surface, background_x, speed):
@@ -345,6 +346,7 @@ upside_down_cave_block_art = pygame.transform.flip(cave_block_art, False, True)
 brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
+lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
 
 #Transforms
 other_brick_art = pygame.transform.flip(brick_art, True, False)
@@ -547,6 +549,7 @@ CAVE = "Cave"
 CAVE_TOP = "Cave top"
 CAVE_BOTTOM = "Cave bottom"
 HOUSE = "House"
+TOWER = "Tower"
 current_area = OUTSIDE
 current_sub_area = None
 transitioning = False
@@ -2648,6 +2651,10 @@ def level_three():
         pygame.Rect(100*k + 4030, 2700, 100, 100)
         for k in range(8)
     ]
+    lava = [
+        pygame.Rect(100*k + 4030, 2900, 100, 100)
+        for k in range(8)
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
     castle_door = pygame.Rect(3930, 300, 100, 200)
@@ -2655,11 +2662,14 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
-    laugh_rect = pygame.Rect(4230, 700, 100, 100)
+    left_wall = pygame.Rect(4020, 2400, 10, 600)
+    right_wall = pygame.Rect(4830, 2400, 10, 600)
 
+    laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
+    tower_objects = (tower_base)
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2765,7 +2775,7 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall]
+        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + passable_gameplay + tower_base)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
@@ -2859,6 +2869,7 @@ def level_three():
             elif transition_stage == 2:
                 alpha_fade(darkness, darkness.get_alpha(), 255, 240)
                 if darkness.get_alpha() >= 255:
+                    current_area = TOWER
                     for rect in world_objects:
                         rect.move_ip(0, -2400)
                     bob.rect.topleft = (350, 200)
@@ -2871,10 +2882,20 @@ def level_three():
                 if pygame.time.get_ticks() - bossfight_timer >= 3000:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
                     if darkness.get_alpha() <= 175:
+                        checkpoint = {
+                            "bob_pos": bob.rect.topleft,
+                            "world_positions": [rect.topleft for rect in world_objects],
+                            "outside_background_x": outside_background_x
+                        }
                         transitioning = False
 
+        #Tower movement
+        if current_area == TOWER and darkness.get_alpha() <= 175:
+            for rect in tower_objects + [bob.rect]:
+                rect.move_ip(0, 120*dt)
+
         #Deat detection
-        if any(bob.rect.colliderect(spike.rect) for spike in spikes):
+        if any(bob.rect.colliderect(spike.rect) for spike in spikes) or any(bob.rect.colliderect(rect) for rect in lava):
             bob.start_death()
 
         #Checkpoints
@@ -2888,14 +2909,19 @@ def level_three():
                 not_pressed.extend(buttons)
                 pressed.clear()
                 gameplay.extend(wall_zero)
-                camera_locked = False
+                camera_locked = True if current_area == TOWER else False
                 elapsed_time = 0
                 previous_progress = 0
+                if current_area == TOWER:
+                    pygame.mixer.music.stop()
+                    pygame.mixer.music.play()
 
         #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
         if current_area == HOUSE:
             screen.blit(pumpkings_house, (0, 0))
+        elif current_area == TOWER:
+            screen.blit(bossfight_bg, (0, 0))
 
         #Drawing objects
         for rect in gameplay:
@@ -2917,6 +2943,8 @@ def level_three():
                 screen.blit(brick_art, rect.topleft)
             else:
                 screen.blit(other_brick_art, rect.topleft)
+        for rect in lava:
+            screen.blit(lava_art, rect.topleft)
 
         screen.blit(castle_door_art, castle_door.topleft)
         screen.blit(dining_table_art, table.topleft)
@@ -2947,7 +2975,7 @@ def level_three():
 
         screen.blit(darkness, (0, 0))
 
-        if transitioning == False:
+        if transitioning == False and current_area == OUTSIDE:
             screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
 
         draw_inventory()
