@@ -21,7 +21,7 @@ dt = 0
 pygame.mixer.set_num_channels(32)
 
 #Settings
-SETTINGS_FILE = "settings.json"
+SETTINGS_FILE = BASE_DIR / "settings.json"
 bootstrap_settings = {
     "Checked tickboxes": [],
     "Epilepsy safety": False,
@@ -41,7 +41,7 @@ def save_settings(settings):
         json.dump(settings, file, indent=4)
 
 #Unlocking levels
-LEVELS_UNLOCKED = "levels_unlocked.json"
+LEVELS_UNLOCKED = BASE_DIR / "levels_unlocked.json"
 bootstrap_levels_unlocked = {
     "Chapter 1": True,
     "Chapter 2": False,
@@ -63,7 +63,7 @@ def load_levels():
     return levels
 
 #Achievements
-ACHIEVEMENTS = "achievements.json"
+ACHIEVEMENTS = BASE_DIR / "achievements.json"
 bootstrap_achievements = {
     "Beat Chapter 1": False,
     "Beat Chapter 2": False,
@@ -343,6 +343,7 @@ other_miner_art.set_alpha(128)
 upside_down_cave_block_art = pygame.transform.flip(cave_block_art, False, True)
 
 #Chatper Three art
+alt_passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Alt passable brick.png")
 brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
@@ -351,6 +352,8 @@ passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.p
 
 #Transforms
 other_brick_art = pygame.transform.flip(brick_art, True, False)
+small_brick_art = pygame.transform.scale(brick_art, (50, 50))
+small_other_brick_art = pygame.transform.flip(small_brick_art, True, False)
 
 #Game icon
 pygame.display.set_icon(ghost_art)
@@ -722,7 +725,7 @@ class BOB:
         self.dying = False
         self.death_particles = []
 
-    def movement(self, dt, key, collisions, game_paused, current_area):
+    def movement(self, dt, key, collisions, passable_gameplay, game_paused, current_area):
 
         if game_paused == True or self.dying == True:
             return
@@ -779,6 +782,13 @@ class BOB:
                 self.rect.top = rect.bottom
                 self.y = float(self.rect.y)
                 self.velocity_y = 0
+        if self.velocity_y >= 0:
+            for rect in passable_gameplay:
+                if self.rect.colliderect(rect) and previous.bottom <= rect.top:
+                    self.rect.bottom = rect.top
+                    self.y = float(self.rect.y)
+                    self.velocity_y = 0
+                    self.on_ground = True
 
         #Floor collision
         if self.rect.bottom >= screen_size[1] - 100 and current_area == OUTSIDE:
@@ -1338,9 +1348,9 @@ def level_one():
         #Detects which key was pressed
         key = pygame.key.get_pressed()
 
-        collisions = (gameplay + passable_gameplay + balcony + floor + ceiling + [cobblestone_floor[k] for k in range(len(cobblestone_floor)) if k != 10] + basement_parkour + [dining_table, elevator_floor])
+        collisions = (gameplay + balcony + floor + ceiling + [cobblestone_floor[k] for k in range(len(cobblestone_floor)) if k != 10] + basement_parkour + [dining_table, elevator_floor])
 
-        bob.movement(dt, key, collisions, game_paused, current_area)
+        bob.movement(dt, key, collisions, passable_gameplay, game_paused, current_area)
 
         #Object interactions
         if bob.rect.colliderect(camera_change) == True:
@@ -2103,11 +2113,11 @@ def level_two():
         #Jumping and gravity
         key = pygame.key.get_pressed()
         collisions = []
-        collisions.extend(gameplay + passable_gameplay + cave_floor + cave_ceiling + cave_blocks + cave_blocks_wall)
+        collisions.extend(gameplay + cave_floor + cave_ceiling + cave_blocks + cave_blocks_wall)
         if cave_front_has_hitox == True:
             collisions.extend(cave_front)
         if bob.dying == False:
-            bob.movement(dt, key, collisions, game_paused, current_area)
+            bob.movement(dt, key, collisions, passable_gameplay, game_paused, current_area)
 
         if easter_egg_bob_moving == True:
             current_time = pygame.time.get_ticks() / 1000
@@ -2649,24 +2659,76 @@ def level_three():
         for k in range(8)
     ]
     tower_base = [
-        pygame.Rect(100*k + 4030, 2700, 100, 100)
+        pygame.Rect(100*k + 4030, 5700, 100, 100)
         for k in range(8)
     ]
     lava = [
-        pygame.Rect(100*k + 4030, 2900, 100, 100)
+        pygame.Rect(100*k + 4030, 5900, 100, 100)
         for k in range(8)
     ]
     tower_gameplay = [
-        pygame.Rect(4530, 2500, 100, 100),
-        pygame.Rect(4430, 2400, 100, 100),
-        pygame.Rect(4330, 2300, 100, 100),
-        pygame.Rect(4730, 2300, 100, 100)
+        pygame.Rect(4030, 5500, 100, 100),
+        pygame.Rect(4130, 5500, 100, 100),
+        pygame.Rect(4230, 5500, 100, 100),
+        pygame.Rect(4330, 5500, 100, 100),
+        pygame.Rect(4430, 5500, 100, 100),
+        pygame.Rect(4530, 5500, 100, 100),
+        pygame.Rect(4030, 5400, 100, 100),
+        pygame.Rect(4130, 5400, 100, 100),
+        pygame.Rect(4230, 5400, 100, 100),
+        pygame.Rect(4330, 5400, 100, 100),
+        pygame.Rect(4430, 5400, 100, 100),
+        pygame.Rect(4030, 5300, 100, 100),
+        pygame.Rect(4130, 5300, 100, 100),
+        pygame.Rect(4230, 5300, 100, 100),
+        pygame.Rect(4330, 5300, 100, 100),
+        pygame.Rect(4730, 5300, 100, 100),
+        pygame.Rect(4530, 5100, 50, 50),
+        pygame.Rect(4580, 5100, 50, 50),
+        pygame.Rect(4130, 5100, 100, 100),
+        pygame.Rect(4030, 5200, 100, 100),
+        pygame.Rect(4430, 4850, 50, 50),
+        pygame.Rect(4680, 4750, 50, 50),
+        pygame.Rect(4730, 4850, 100, 100),
+        pygame.Rect(4430, 4350, 100, 100),
+        pygame.Rect(4330, 4350, 100, 100),
+        pygame.Rect(4230, 4350, 100, 100),
+        pygame.Rect(4230, 4000, 100, 100),
+        pygame.Rect(4330, 4000, 100, 100),
+        pygame.Rect(4430, 4000, 100, 100),
+        pygame.Rect(4230, 3900, 100, 100),
+        pygame.Rect(4430, 3900, 100, 100),
+        pygame.Rect(4230, 3800, 100, 100),
+        pygame.Rect(4330, 3800, 100, 100),
+        pygame.Rect(4430, 3800, 100, 100)
     ]
     tower_passable_gameplay = [
-        pygame.Rect(4630, 2580, 100, 20)
+        pygame.Rect(4630, 5580, 100, 20),
+        pygame.Rect(4730, 5200, 100, 20),
+        pygame.Rect(4230, 5180, 100, 20),
+        pygame.Rect(4130, 5000, 100, 20),
+        pygame.Rect(4130, 4900, 100, 20),
+        pygame.Rect(4030, 4350, 100, 20),
+        pygame.Rect(4030, 4250, 100, 20),
+        pygame.Rect(4030, 4150, 100, 20),
+        pygame.Rect(4030, 4050, 100, 20),
+        pygame.Rect(4030, 3950, 100, 20),
+        pygame.Rect(4030, 3850, 100, 20)
     ]
     tower_spikes = [
-        Spike(4330, 2200, False)
+        Spike(4330, 5200, False),
+        Spike(4030, 5100, False),
+        Spike(4730, 4750, False),
+        Spike(4430, 4100, True),
+        Spike(4330, 4250, False)
+    ]
+    tower_buttons = [
+        pygame.Rect(4790, 4663, 40, 74)
+    ]
+    path_one = [
+        pygame.Rect(4630, 4650, 50, 50),
+        pygame.Rect(4570, 4550, 50, 50),
+        pygame.Rect(4530, 4450, 50, 50)
     ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
@@ -2675,14 +2737,14 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
-    left_wall = pygame.Rect(4020, 2400, 10, 600)
-    right_wall = pygame.Rect(4830, 2400, 10, 600)
+    left_wall = pygame.Rect(4020, 5400, 10, 600)
+    right_wall = pygame.Rect(4830, 5400, 10, 600)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_passable_gameplay + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
-    tower_objects = (tower_base + tower_gameplay + tower_passable_gameplay + [spike.rect for spike in tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_passable_gameplay + tower_buttons + path_one + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    tower_objects = (tower_base + tower_gameplay + tower_passable_gameplay + tower_buttons + path_one + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2722,7 +2784,7 @@ def level_three():
     progress = 0
     previous_progress = 0
     not_pressed = []
-    not_pressed.extend(buttons)
+    not_pressed.extend(buttons + tower_buttons)
     pressed = []
     door_timer_started = False
     time_until_door_closes = 0
@@ -2732,6 +2794,8 @@ def level_three():
     transition_completed = False
     has_laughed = False
     bossfight_timer = None
+    lava_offset = 0
+    lava_speed = -100
 
     while running == True:
             
@@ -2774,23 +2838,29 @@ def level_three():
                 elif event.key == pygame.K_f:
 
                     #Button pressing
-                    for k in range(len(buttons)):
-                        if bob.rect.colliderect(buttons[k]) and buttons[k] in not_pressed:
+                    if bob.rect.colliderect(buttons[0]) and buttons[0] in not_pressed:
+                        for rect in wall_zero:
+                            gameplay.remove(rect)
+                        not_pressed.remove(buttons[0])
+                        pressed.append(buttons[0])
+                        click_sfx.play()
+                    for k, button in enumerate(tower_buttons):
+                        if bob.rect.colliderect(button) and button in not_pressed:
 
                             #Button 0
                             if k == 0:
-                                for rect in wall_zero:
-                                    gameplay.remove(rect)
+                                for rect in path_one:
+                                    tower_gameplay.append(rect)
 
-                            not_pressed.remove(buttons[k])
-                            pressed.append(buttons[k])
+                            not_pressed.remove(button)
+                            pressed.append(button)
                             click_sfx.play()
                             break
 
         key = pygame.key.get_pressed()
         collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
-        collisions.extend(gameplay + passable_gameplay + tower_base + tower_gameplay + tower_passable_gameplay)
-        bob.movement(dt, key, collisions, game_paused, current_area)
+        collisions.extend(gameplay + tower_base + tower_gameplay)
+        bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
         #Movement
         scroll_x = 0
@@ -2884,7 +2954,7 @@ def level_three():
                 if darkness.get_alpha() >= 255:
                     current_area = TOWER
                     for rect in world_objects:
-                        rect.move_ip(0, -2400)
+                        rect.move_ip(0, -5400)
                     bob.rect.topleft = (350, 200)
                     transition_stage = 3
             elif transition_stage == 3:
@@ -2907,6 +2977,10 @@ def level_three():
             for rect in tower_objects + [bob.rect]:
                 rect.move_ip(0, 120*dt)
 
+        #Lava scrolling
+        if current_area == TOWER and game_paused == False:
+            lava_offset = (lava_offset + lava_speed * dt) % 100
+
         #Deat detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava):
             bob.start_death()
@@ -2919,9 +2993,14 @@ def level_three():
                     rect.topleft = pos
                 outside_background_x = checkpoint["outside_background_x"]
                 not_pressed.clear()
-                not_pressed.extend(buttons)
+                not_pressed.extend(buttons + tower_buttons)
+                if buttons[0] in pressed:
+                    gameplay.extend(wall_zero)
+                if tower_buttons[0] in pressed:
+                    for rect in path_one:
+                        if rect in tower_gameplay:
+                            tower_gameplay.remove(rect)
                 pressed.clear()
-                gameplay.extend(wall_zero)
                 camera_locked = True if current_area == TOWER else False
                 elapsed_time = 0
                 previous_progress = 0
@@ -2953,13 +3032,21 @@ def level_three():
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
         for k, rect in enumerate(brick_wall + floor + tower_base + tower_gameplay):
             if k % 2 == 0:
-                screen.blit(brick_art, rect.topleft)
+                if rect.width == 50:
+                    screen.blit(small_brick_art, rect.topleft)
+                else:
+                    screen.blit(brick_art, rect.topleft)
             else:
-                screen.blit(other_brick_art, rect.topleft)
+                if rect.width == 50:
+                    screen.blit(small_other_brick_art, rect.topleft)
+                else:
+                    screen.blit(other_brick_art, rect.topleft)
         for rect in tower_passable_gameplay:
-            screen.blit(passable_brick_art, rect.topleft)
-        for rect in lava:
-            screen.blit(lava_art, rect.topleft)
+            texture = random.randint(1, 2)
+            if texture == 1:
+                screen.blit(passable_brick_art, rect.topleft)
+            else:
+                screen.blit(alt_passable_brick_art, rect.topleft)
 
         screen.blit(castle_door_art, castle_door.topleft)
         screen.blit(dining_table_art, table.topleft)
@@ -2979,6 +3066,14 @@ def level_three():
             else:
                 screen.blit(spike_art, spike.image_rect.topleft)
 
+        #Lava
+        for rect in lava:
+            old_clip = screen.get_clip()
+            screen.set_clip(rect)
+            screen.blit(lava_art, (rect.x - lava_offset, rect.y))
+            screen.blit(lava_art, (rect.x + 100 - lava_offset, rect.y))
+            screen.set_clip(old_clip)
+            
         #Drawing Pumpking   
         screen.blit(pumpking_art, pumpking.topleft)
 
@@ -3032,7 +3127,7 @@ def level_three():
         pygame.display.flip()
 
 def level_select(events):
-    global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text
+    global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text, level_three_text
 
     level_menu = pygame.Surface((750, 550), pygame.SRCALPHA)
     level_menu.fill((0, 0, 0, 223))
@@ -3127,10 +3222,6 @@ def main_menu():
     levels_unlocked = load_levels()
     achievements = load_achievements()
 
-    if not os.path.exists(LEVELS_UNLOCKED):
-        LEVELS_UNLOCKED = "levels_unlocked.json"
-
-    
     #Objects
     main_play_button = pygame.Rect(300, 200, 200, 200)
     achievements_button = pygame.Rect(650, 300, 100, 100)
