@@ -347,6 +347,7 @@ brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
 lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
+passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
 #Transforms
 other_brick_art = pygame.transform.flip(brick_art, True, False)
@@ -2655,6 +2656,18 @@ def level_three():
         pygame.Rect(100*k + 4030, 2900, 100, 100)
         for k in range(8)
     ]
+    tower_gameplay = [
+        pygame.Rect(4530, 2500, 100, 100),
+        pygame.Rect(4430, 2400, 100, 100),
+        pygame.Rect(4330, 2300, 100, 100),
+        pygame.Rect(4730, 2300, 100, 100)
+    ]
+    tower_passable_gameplay = [
+        pygame.Rect(4630, 2580, 100, 20)
+    ]
+    tower_spikes = [
+        Spike(4330, 2200, False)
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
     castle_door = pygame.Rect(3930, 300, 100, 200)
@@ -2668,8 +2681,8 @@ def level_three():
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes] + [spike.image_rect for spike in spikes])
-    tower_objects = (tower_base)
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_passable_gameplay + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    tower_objects = (tower_base + tower_gameplay + tower_passable_gameplay + [spike.rect for spike in tower_spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2776,7 +2789,7 @@ def level_three():
 
         key = pygame.key.get_pressed()
         collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
-        collisions.extend(gameplay + passable_gameplay + tower_base)
+        collisions.extend(gameplay + passable_gameplay + tower_base + tower_gameplay + tower_passable_gameplay)
         bob.movement(dt, key, collisions, game_paused, current_area)
 
         #Movement
@@ -2895,7 +2908,7 @@ def level_three():
                 rect.move_ip(0, 120*dt)
 
         #Deat detection
-        if any(bob.rect.colliderect(spike.rect) for spike in spikes) or any(bob.rect.colliderect(rect) for rect in lava):
+        if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava):
             bob.start_death()
 
         #Checkpoints
@@ -2938,11 +2951,13 @@ def level_three():
             screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
             screen.blit(rotated_right_pressed_button_art, rect.topleft)
-        for k, rect in enumerate(brick_wall + floor + tower_base):
+        for k, rect in enumerate(brick_wall + floor + tower_base + tower_gameplay):
             if k % 2 == 0:
                 screen.blit(brick_art, rect.topleft)
             else:
                 screen.blit(other_brick_art, rect.topleft)
+        for rect in tower_passable_gameplay:
+            screen.blit(passable_brick_art, rect.topleft)
         for rect in lava:
             screen.blit(lava_art, rect.topleft)
 
@@ -2958,7 +2973,7 @@ def level_three():
             bob.update_death(dt, screen)
 
         #Drawing spikes
-        for spike in spikes:
+        for spike in spikes + tower_spikes:
             if spike.flipped == True:
                 screen.blit(pygame.transform.flip(spike_art, False, True), spike.image_rect.topleft)
             else:

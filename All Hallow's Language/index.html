@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Hallowed</title>
+        <style>
+            html, body{
+                height: 100%;
+                margin: 0;
+            }
+            body{
+                background-image: url(./Images/BG.webp);
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
+                color: white;
+                overflow: hidden;
+            }
+            .container {
+                display: flex;
+                height: 100vh;
+                gap: 30px;
+                padding: 20px;
+                box-sizing: border-box;
+            }
+
+            .tablestuff {
+                width: 40%;
+                overflow-y: auto;
+            }
+            table {
+                width: 100%;
+                border: 1px solid white;
+                border-collapse: collapse;
+            }
+            th, td {
+                border: 1px solid white;
+                padding: 10px;
+                text-align: center;
+            }
+            img {
+                filter: invert(1);
+                width: 60px;
+                height: 60px;
+            }
+
+            .text {
+                width: 60%;
+                padding: 20px;
+                box-sizing: border-box;
+            }
+            h1 {
+                margin-top: 0;
+                font: 40px;
+            }
+            p {
+                line-height: 1.5;
+            }
+        </style>
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                const table = document.getElementById("table")
+                for (const letter of alphabet) {
+                    table.innerHTML += `
+                        <tr>
+                            <td>${letter}</td>
+                            <td><img src="./Images/${letter}.png" alt="Character for ${letter}"></td>
+                    `
+                }
+            })
+        </script>
+    </head>
+    <body>
+        <div class="container">
+            <div class="text">        
+                <h1>
+                    HALLOWED
+                </h1>
+                <p>
+                    In the ancient times, long before BOB, or even the ancient King, there were many priests travelling the country<br>
+                    These priests held knowledge far too great for the ordinary people to even contemplate.<br>
+                    So, they communicated their vast knowledge to each other via their own language. Hallowed.<br>
+                    With the fall of the priests, Hallowed was also forgotten eventually, but remnants of it are still present in places, if you know where to look.<br>
+                    After enduring a lot of toil, I have been able to compile a full translation between each language.<br><br>
+                    <b>IF YOU FIND ANYTHING WRITTEN IN HALLOWED, BE VERY CAREFUL AS TO WHAT IT SAYS. THEY HAD A REASON FOR KEEPING THEIR KNOWLEDGE TO THEMSELVES</b> 
+                </p>
+            </div>
+            <div class="tablestuff">
+                <table id="table">
+                    <tr>
+                        <th>English</th>
+                        <th>Hallowed</th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </body>
+</html>
