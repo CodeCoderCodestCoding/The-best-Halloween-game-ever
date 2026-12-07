@@ -1,18 +1,28 @@
+#Base dir
+from pathlib import Path
+import sys
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+
 #Modules required
 from PIL import Image
 import numpy as np
-from pathlib import Path
-import sys
+import io
 import json
 import os
 import random
 import math
 import pygame
 
+#Pydub the special case
+FFMPEG_DIR = BASE_DIR / "Tools" / "ffmpeg" / "bin"
+FFMPEG_PATH = FFMPEG_DIR / "ffmpeg.exe"
+os.environ["PATH"] = str(FFMPEG_DIR) + os.pathsep + os.environ["PATH"]
+from pydub import AudioSegment
+AudioSegment.converter = str(FFMPEG_PATH)
+
 #Initialisation
 pygame.init()
 pygame.font.init()
-BASE_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = BASE_DIR / "Assets"
 screen_size = (800, 600)
 screen = pygame.display.set_mode(screen_size)
@@ -196,6 +206,13 @@ def scroll_background(surface, background_x, speed):
     screen.blit(surface, (background_x - background_width, 0))
     screen.blit(surface, (background_x, 0))
     return background_x
+
+def scroll_background_vertical(surface, background_y, speed):
+    background_height = surface.get_height()
+    background_y = (background_y + speed) % background_height
+    screen.blit(surface, (0, background_y - background_height))
+    screen.blit(surface, (0, background_y))
+    return background_y
 
 #Hue shifter
 def rainbow_filter(surface, hue_shift):
@@ -408,6 +425,14 @@ walking_channel = pygame.mixer.Channel(4)
 fire_crackling_channel = pygame.mixer.Channel(5)
 lava_channel = pygame.mixer.Channel(6)
 
+#Amplifier
+song = AudioSegment.from_file(ASSETS_DIR / "Music" / "Songs" / "Bossfight music.mp3")
+section = song[42000:79000] + 6
+modified_song = song[:42000] + section + song[79000:]
+audio_buffer = io.BytesIO()
+modified_song.export(audio_buffer, format="wav")
+audio_buffer.seek(0)
+
 #Settings
 pause_menu = pygame.Surface((750, 550))
 pause_menu.set_alpha(223)
@@ -562,6 +587,7 @@ transitioning = False
 game_paused = False
 outside_background_x = 0
 cave_background_x = 0
+tower_background_y = 0
 
 #Inventory
 class Inventory:
@@ -2587,7 +2613,7 @@ def level_two():
 
 def level_three():
     global running, dt, transitioning, current_area , current_sub_area
-    global outside, outside_background_x
+    global outside, outside_background_x, tower_background_y
     global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
 
@@ -2709,7 +2735,12 @@ def level_three():
         pygame.Rect(4730, 3700, 50, 50),
         pygame.Rect(4780, 3600, 50, 50),
         pygame.Rect(4430, 3600, 50, 50),
-        pygame.Rect(4030, 3600, 100, 100)
+        pygame.Rect(4030, 3600, 100, 100),
+        pygame.Rect(4530, 2900, 100, 100),
+        pygame.Rect(4230, 2900, 100, 100),
+        pygame.Rect(4230, 2600, 100, 100),
+        pygame.Rect(4530, 2600, 100, 100),
+        pygame.Rect(4430, 2300, 50, 50)
     ]
     tower_fake_gameplay = [
         pygame.Rect(4230, 3900, 100, 100),
@@ -2732,7 +2763,14 @@ def level_three():
         pygame.Rect(4030, 3300, 100, 20),
         pygame.Rect(4630, 3200, 100, 20),
         pygame.Rect(4630, 3100, 100, 20),
-        pygame.Rect(4630, 3000, 100, 20)
+        pygame.Rect(4630, 3000, 100, 20),
+        pygame.Rect(4630, 2900, 100, 20),
+        pygame.Rect(4130, 2900, 100, 20),
+        pygame.Rect(4030, 2800, 100, 20),
+        pygame.Rect(4130, 2700, 100, 20),
+        pygame.Rect(4730, 2500, 100, 20),
+        pygame.Rect(4730, 2400, 100, 20),
+        pygame.Rect(4730, 2300, 100, 20)
     ]
     tower_spikes = [
         Spike(4330, 5200, False),
@@ -2746,7 +2784,9 @@ def level_three():
         Spike(4130, 3200, False),
         Spike(4330, 3200, False),
         Spike(4530, 3200, False),
-        Spike(4730, 3200, False)
+        Spike(4730, 3200, False),
+        Spike(4530, 2700, True),
+        Spike(4230, 2700, True)
     ]
     tower_buttons = [
         pygame.Rect(4790, 4663, 40, 74),
@@ -2827,6 +2867,8 @@ def level_three():
     bossfight_timer = None
     lava_offset = 0
     lava_speed = -100
+    tower_stage_two = False
+    tower_stage_two_timer = None
 
     while running == True:
             
@@ -2994,9 +3036,9 @@ def level_three():
                     bob.rect.topleft = (350, 200)
                     transition_stage = 3
             elif transition_stage == 3:
-                pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Bossfight music.mp3")
-                pygame.mixer.music.play()
                 if bossfight_timer is None:
+                    pygame.mixer.music.load(audio_buffer, "wav")
+                    pygame.mixer.music.play()
                     bossfight_timer = pygame.time.get_ticks()
                 if pygame.time.get_ticks() - bossfight_timer >= 3000:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
@@ -3004,21 +3046,34 @@ def level_three():
                         checkpoint = {
                             "bob_pos": bob.rect.topleft,
                             "world_positions": [rect.topleft for rect in world_objects],
-                            "outside_background_x": outside_background_x
+                            "outside_background_x": outside_background_x,
+                            "tower_background_y": tower_background_y
                         }
+                        
                         transitioning = False
+                        
 
         #Tower movement
         if current_area == TOWER and darkness.get_alpha() <= 175:
+            raining_channel.pause()
+            if lava_channel.get_busy() == False:
+                lava_channel.play(lava_bubbling_sfx, loops=-1)
             for rect in tower_objects + [bob.rect]:
                 rect.move_ip(0, 150*dt)
                 bob.y = float(bob.rect.y)
-            if lava_channel.get_busy() == False:
-                lava_channel.play(lava_bubbling_sfx, loops=-1)
+            if tower_stage_two_timer == None:
+                tower_stage_two_timer = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
+                    tower_stage_two = True
 
         #Lava scrolling
         if current_area == TOWER and game_paused == False:
             lava_offset = (lava_offset + lava_speed * dt) % 100
+
+        #Tower Stage Two
+        if tower_stage_two == True:
+            darkness.fill((0, 64, 0))
+            pygame.mixer.music.set_volume()
 
         #Deat detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or bob.rect.bottom < -25:
@@ -3031,16 +3086,26 @@ def level_three():
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
                 outside_background_x = checkpoint["outside_background_x"]
+                tower_background_y = checkpoint["tower_background_y"] if tower_background_y in checkpoint else 0
                 not_pressed.clear()
                 not_pressed.extend(buttons + tower_buttons)
                 if buttons[0] in pressed:
                     gameplay.extend(wall_zero)
-                if tower_buttons[0] in pressed:
-                    for rect in path_one:
-                        if rect in tower_gameplay:
-                            tower_gameplay.remove(rect)
+                for k, button in enumerate(tower_buttons):
+                    if button in pressed and k == 0:
+                        for rect in path_one:
+                            if rect in tower_gameplay:
+                                tower_gameplay.remove(rect)
+                    elif button in pressed and k == 1:
+                        for rect in path_two:
+                            if rect in tower_gameplay:
+                                tower_gameplay.remove(rect)
                 pressed.clear()
                 camera_locked = True if current_area == TOWER else False
+                door_timer_started = False
+                time_until_door_closes = 0
+                if castle_door in collisions:
+                    collisions.remove(castle_door)
                 elapsed_time = 0
                 previous_progress = 0
                 if current_area == TOWER:
@@ -3052,7 +3117,7 @@ def level_three():
         if current_area == HOUSE:
             screen.blit(pumpkings_house, (0, 0))
         elif current_area == TOWER:
-            screen.blit(bossfight_bg, (0, 0))
+            tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, 150*dt)
 
         #Drawing objects
         for rect in gameplay:
