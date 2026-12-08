@@ -1,24 +1,21 @@
-#Base dir
+#DIR
 from pathlib import Path
+import os
 import sys
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+SAVE_DIR = Path(os.getenv("LOCALAPPDATA")) / "TheBestHalloweenGameEver"
+SAVE_DIR.mkdir(parents=True, exist_ok=True)
+print("SAVE_DIR:", SAVE_DIR)
+print("Folder exists:", SAVE_DIR.exists())
+print("LOCALAPPDATA:", os.getenv("LOCALAPPDATA"))
 
 #Modules required
 from PIL import Image
 import numpy as np
-import io
 import json
-import os
 import random
 import math
 import pygame
-
-#Pydub the special case
-FFMPEG_DIR = BASE_DIR / "Tools" / "ffmpeg" / "bin"
-FFMPEG_PATH = FFMPEG_DIR / "ffmpeg.exe"
-os.environ["PATH"] = str(FFMPEG_DIR) + os.pathsep + os.environ["PATH"]
-from pydub import AudioSegment
-AudioSegment.converter = str(FFMPEG_PATH)
 
 #Initialisation
 pygame.init()
@@ -31,13 +28,16 @@ dt = 0
 pygame.mixer.set_num_channels(32)
 
 #Settings
-SETTINGS_FILE = BASE_DIR / "settings.json"
+SETTINGS_FILE = SAVE_DIR / "settings.json"
 bootstrap_settings = {
     "Checked tickboxes": [],
     "Epilepsy safety": False,
     "FPS": 60,
     "Death sfx off": True
 }
+def save_settings(settings):
+    with open(SETTINGS_FILE, "w") as file:
+        json.dump(settings, file, indent=4)
 def load_settings():
     if os.path.exists(SETTINGS_FILE):
         try:
@@ -45,13 +45,12 @@ def load_settings():
                 return {**bootstrap_settings, **json.load(file)}
         except (json.JSONDecodeError, OSError):
             pass
-    return bootstrap_settings.copy()
-def save_settings(settings):
-    with open(SETTINGS_FILE, "w") as file:
-        json.dump(settings, file, indent=4)
+    settings = bootstrap_settings.copy()
+    save_settings(settings)
+    return settings
 
 #Unlocking levels
-LEVELS_UNLOCKED = BASE_DIR / "levels_unlocked.json"
+LEVELS_UNLOCKED = SAVE_DIR / "levels_unlocked.json"
 bootstrap_levels_unlocked = {
     "Chapter 1": True,
     "Chapter 2": False,
@@ -73,7 +72,7 @@ def load_levels():
     return levels
 
 #Achievements
-ACHIEVEMENTS = BASE_DIR / "achievements.json"
+ACHIEVEMENTS = SAVE_DIR / "achievements.json"
 bootstrap_achievements = {
     "Beat Chapter 1": False,
     "Beat Chapter 2": False,
@@ -82,6 +81,9 @@ bootstrap_achievements = {
     "BOOOOOOOOOOOO...": False,
     "I wanna run away...": False
 }
+def unlock_achievement(achievements):
+    with open(ACHIEVEMENTS, "w") as file:
+        json.dump(achievements, file, indent=4)
 def load_achievements():
     if os.path.exists(ACHIEVEMENTS):
         try:
@@ -89,10 +91,9 @@ def load_achievements():
                 return {**bootstrap_achievements, **json.load(file)}
         except (json.JSONDecodeError, OSError):
             pass
-    return bootstrap_achievements.copy()
-def unlock_achievement(achievements):
-    with open(ACHIEVEMENTS, "w") as file:
-        json.dump(achievements, file, indent=4)
+    achievements = bootstrap_achievements.copy()
+    unlock_achievement(achievements)
+    return achievements
         
 
 #Loading fonts and text objects
@@ -424,14 +425,6 @@ electricity_channel = pygame.mixer.Channel(3)
 walking_channel = pygame.mixer.Channel(4)
 fire_crackling_channel = pygame.mixer.Channel(5)
 lava_channel = pygame.mixer.Channel(6)
-
-#Amplifier
-song = AudioSegment.from_file(ASSETS_DIR / "Music" / "Songs" / "Bossfight music.mp3")
-section = song[42000:79000] + 6
-modified_song = song[:42000] + section + song[79000:]
-audio_buffer = io.BytesIO()
-modified_song.export(audio_buffer, format="wav")
-audio_buffer.seek(0)
 
 #Settings
 pause_menu = pygame.Surface((750, 550))
@@ -2740,7 +2733,13 @@ def level_three():
         pygame.Rect(4230, 2900, 100, 100),
         pygame.Rect(4230, 2600, 100, 100),
         pygame.Rect(4530, 2600, 100, 100),
-        pygame.Rect(4430, 2300, 50, 50)
+        pygame.Rect(4430, 2300, 50, 50),
+        pygame.Rect(4330, 2300, 100, 100),
+        pygame.Rect(4230, 2300, 100, 100),
+        pygame.Rect(4130, 2300, 100, 100),
+        pygame.Rect(4030, 2300, 100, 100),
+        pygame.Rect(4030, 1700, 100, 100),
+        pygame.Rect(4330, 2000, 100, 100)
     ]
     tower_fake_gameplay = [
         pygame.Rect(4230, 3900, 100, 100),
@@ -2770,7 +2769,10 @@ def level_three():
         pygame.Rect(4130, 2700, 100, 20),
         pygame.Rect(4730, 2500, 100, 20),
         pygame.Rect(4730, 2400, 100, 20),
-        pygame.Rect(4730, 2300, 100, 20)
+        pygame.Rect(4730, 2300, 100, 20),
+        pygame.Rect(4030, 2200, 100, 20),
+        pygame.Rect(4030, 2100, 100, 20),
+        pygame.Rect(4030, 2000, 100, 20)
     ]
     tower_spikes = [
         Spike(4330, 5200, False),
@@ -2786,7 +2788,9 @@ def level_three():
         Spike(4530, 3200, False),
         Spike(4730, 3200, False),
         Spike(4530, 2700, True),
-        Spike(4230, 2700, True)
+        Spike(4230, 2700, True),
+        Spike(4330, 2200, False),
+        Spike(4030, 1800, True)
     ]
     tower_buttons = [
         pygame.Rect(4790, 4663, 40, 74),
@@ -3037,10 +3041,10 @@ def level_three():
                     transition_stage = 3
             elif transition_stage == 3:
                 if bossfight_timer is None:
-                    pygame.mixer.music.load(audio_buffer, "wav")
+                    pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Boss music.ogg")
                     pygame.mixer.music.play()
                     bossfight_timer = pygame.time.get_ticks()
-                if pygame.time.get_ticks() - bossfight_timer >= 3000:
+                if pygame.time.get_ticks() - bossfight_timer >= 2900:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
                     if darkness.get_alpha() <= 175:
                         checkpoint = {
@@ -3110,7 +3114,7 @@ def level_three():
                 previous_progress = 0
                 if current_area == TOWER:
                     pygame.mixer.music.stop()
-                    pygame.mixer.music.play()
+                    pygame.mixer.music.play(start=2.9)
 
         #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
