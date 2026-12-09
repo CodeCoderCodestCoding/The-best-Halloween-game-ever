@@ -5,9 +5,6 @@ import sys
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 SAVE_DIR = Path(os.getenv("LOCALAPPDATA")) / "TheBestHalloweenGameEver"
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
-print("SAVE_DIR:", SAVE_DIR)
-print("Folder exists:", SAVE_DIR.exists())
-print("LOCALAPPDATA:", os.getenv("LOCALAPPDATA"))
 
 #Modules required
 from PIL import Image
@@ -365,6 +362,7 @@ alt_passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Alt passable
 brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
+fireball_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Fireball.png")
 lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
 passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
@@ -722,6 +720,51 @@ def create_debris(image, position, pixel_size=4):
                 )
             )
     return particles
+
+def ease_out(t):
+    return 1 - (1-t) ** 3
+def ease_in(t):
+    return t ** 3
+#Fireball
+class Fireball:
+    def __init__(self, x, lava_y, image):
+        self.x = x
+        self.lava_y = lava_y
+        self.image = image
+        self.start_y = lava_y
+        self.y = lava_y
+        self.travel = 100
+        self.angle = 0
+        self.stage = 0
+        self.timer = 0
+        self.up_duration = 0.5
+        self.spin_duration = 0.7
+        self.down_duration = 0.5
+        self.finished = False
+
+    def update(self, dt):
+        self.timer += dt
+        if self.stage == 0:
+            progress = min(self.timer / self.up_duration, 1)
+            self.y = self.start_y - self.travel * ease_out(progress)
+            if progress >= 1:
+                self.stage = 1
+                self.timer = 0
+        elif self.stage == 1:
+            progress = min(self.timer / self.spin_duration, 1)
+            self.angle = -180 * progress
+            if progress >= 1:
+                self.stage = 2
+                self.timer = 0
+        elif self.stage == 2:
+            progress = min(self.timer / self.down_duration, 1)
+            self.y = self.start_y - self.travel * (1-ease_in(progress))
+            if progress >= 1:
+                self.finished = True
+    def draw(self, screen):
+        rotated_image = pygame.transform.rotate(self.image, self.angle)
+        rect = rotated_image.get_rect(center=(self.x, self.y))
+        screen.blit(rotated_image, rect)
 
 #BOB
 class BOB:
@@ -2612,6 +2655,11 @@ def level_three():
 
     outside = stormy_outside
 
+    #Functions
+    def spawn_fireball():
+        lava_rect = random.choice(lava)
+        fireballs.append(Fireball(random.randint(lava_rect.left, lava_rect.right), lava_rect.bottom, fireball_art))
+
     #Objects
     gameplay = [
         pygame.Rect(500, 400, 100, 100),
@@ -2739,11 +2787,16 @@ def level_three():
         pygame.Rect(4130, 2300, 100, 100),
         pygame.Rect(4030, 2300, 100, 100),
         pygame.Rect(4030, 1700, 100, 100),
-        pygame.Rect(4330, 2000, 100, 100)
+        pygame.Rect(4330, 2000, 100, 100),
+        pygame.Rect(4630, 1900, 100, 100),
+        pygame.Rect(4430, 1500, 100, 100),
+        pygame.Rect(4630, 1500, 100, 100),
+        pygame.Rect(4030, 1400, 100, 100)
     ]
     tower_fake_gameplay = [
         pygame.Rect(4230, 3900, 100, 100),
-        pygame.Rect(4430, 3900, 100, 100)
+        pygame.Rect(4430, 3900, 100, 100),
+        pygame.Rect(4530, 1500, 100, 100)
     ]
     tower_passable_gameplay = [
         pygame.Rect(4630, 5580, 100, 20),
@@ -2772,7 +2825,14 @@ def level_three():
         pygame.Rect(4730, 2300, 100, 20),
         pygame.Rect(4030, 2200, 100, 20),
         pygame.Rect(4030, 2100, 100, 20),
-        pygame.Rect(4030, 2000, 100, 20)
+        pygame.Rect(4030, 2000, 100, 20),
+        pygame.Rect(4330, 1800, 100, 20),
+        pygame.Rect(4130, 1780, 100, 20),
+        pygame.Rect(4330, 1600, 100, 20),
+        pygame.Rect(4330, 1500, 100, 20),
+        pygame.Rect(4730, 1400, 100, 20),
+        pygame.Rect(4730, 1300, 100, 20),
+        pygame.Rect(4530, 1300, 100, 20)
     ]
     tower_spikes = [
         Spike(4330, 5200, False),
@@ -2790,7 +2850,8 @@ def level_three():
         Spike(4530, 2700, True),
         Spike(4230, 2700, True),
         Spike(4330, 2200, False),
-        Spike(4030, 1800, True)
+        Spike(4030, 1800, True),
+        Spike(4030, 1600, False)
     ]
     tower_buttons = [
         pygame.Rect(4790, 4663, 40, 74),
@@ -2805,6 +2866,7 @@ def level_three():
         pygame.Rect(4130 + 100*k, 3300, 100, 100)
         for k in range(7)
     ]
+    fireballs = []
 
     pumpking = pygame.Rect(400, 400, 100, 100)
     castle_door = pygame.Rect(3930, 300, 100, 200)
@@ -2873,6 +2935,7 @@ def level_three():
     lava_speed = -100
     tower_stage_two = False
     tower_stage_two_timer = None
+    fireball_timer = 3
 
     while running == True:
             
@@ -3067,8 +3130,8 @@ def level_three():
                 bob.y = float(bob.rect.y)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
-                if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
-                    tower_stage_two = True
+            if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
+                tower_stage_two = True
 
         #Lava scrolling
         if current_area == TOWER and game_paused == False:
@@ -3076,10 +3139,19 @@ def level_three():
 
         #Tower Stage Two
         if tower_stage_two == True:
-            darkness.fill((0, 64, 0))
-            pygame.mixer.music.set_volume()
+            darkness.fill((64, 0, 0))
+            fireball_timer += dt
+            if fireball_timer >= 2:
+                fireball_timer = 0
+                spawn_fireball()
+            for fireball in fireballs:
+                fireball.update(dt)
+            fireballs[:] = [
+                fireball for fireball in fireballs
+                if fireball.finished == False
+            ]
 
-        #Deat detection
+        #Death detection
         if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or bob.rect.bottom < -25:
             bob.start_death()
 
@@ -3115,6 +3187,12 @@ def level_three():
                 if current_area == TOWER:
                     pygame.mixer.music.stop()
                     pygame.mixer.music.play(start=2.9)
+                    fireball_timer = 0
+                    #tower_stage_two_timer = pygame.time.get_ticks()
+                    fireballs.clear()
+                    tower_stage_two = False
+            else:
+                bob.dying = False
 
         #Drawing outside
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
@@ -3183,6 +3261,9 @@ def level_three():
                 screen.blit(spike_art, spike.image_rect.topleft)
 
         #Lava
+        if tower_stage_two == True:
+            for fireball in fireballs:
+                fireball.draw(screen)
         for rect in lava:
             old_clip = screen.get_clip()
             screen.set_clip(rect)
