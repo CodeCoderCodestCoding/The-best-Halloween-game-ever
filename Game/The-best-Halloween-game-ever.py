@@ -3,11 +3,12 @@ from pathlib import Path
 import os
 import sys
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-SAVE_DIR = Path(os.getenv("LOCALAPPDATA")) / "TheBestHalloweenGameEver"
+SAVE_DIR = Path(os.getenv("LOCALAPPDATA") or str(Path.home() / "Appdata" / "Local")) / "TheBestHalloweenGameEver"
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 #Modules required
 from PIL import Image
+from typing import TypedDict, cast
 import numpy as np
 import json
 import random
@@ -21,25 +22,32 @@ ASSETS_DIR = BASE_DIR / "Assets"
 screen_size = (800, 600)
 screen = pygame.display.set_mode(screen_size)
 clock = pygame.time.Clock()
-dt = 0
+dt: float = 0.0
 pygame.mixer.set_num_channels(32)
 
 #Settings
+Settings = TypedDict("Settings", {
+    "Checked tickboxes": list[int],
+    "Epilepsy safety": bool,
+    "FPS": int,
+    "Death sfx off": bool
+})
 SETTINGS_FILE = SAVE_DIR / "settings.json"
-bootstrap_settings = {
+bootstrap_settings: Settings = {
     "Checked tickboxes": [],
     "Epilepsy safety": False,
     "FPS": 60,
     "Death sfx off": True
 }
-def save_settings(settings: dict[str, int | bool | list]) -> None:
+
+def save_settings(settings: Settings) -> None:
     with open(SETTINGS_FILE, "w") as file:
         json.dump(settings, file, indent=4)
-def load_settings() -> dict[str, int | bool | list]:
+def load_settings() -> Settings:
     if os.path.exists(SETTINGS_FILE):
         try:
             with open(SETTINGS_FILE, "r") as file:
-                return {**bootstrap_settings, **json.load(file)}
+                return cast(Settings, {**bootstrap_settings, **json.load(file)})
         except (json.JSONDecodeError, OSError):
             pass
     settings = bootstrap_settings.copy()
@@ -165,15 +173,15 @@ tome_content_rect = pygame.Rect(25, 25, 750, 550)
 inventory_title = menu_font.render("Inventory", False, (255, 255, 255))
 inventory_title_rect = inventory_title.get_rect(topleft = (350, 50))
 
-def update_text(font: pygame.font.Font, text: str, colour: tuple, x: int, height: float) -> tuple[pygame.Surface, pygame.Rect]:
+def update_text(font: pygame.font.Font, text: str, colour: tuple[int, int, int], x: int, height: float) -> tuple[pygame.Surface, pygame.Rect]:
     rendered_text = font.render(str(text), False, colour)
-    return [rendered_text, rendered_text.get_rect(topleft=(x, 250 + 30*height))]
+    return (rendered_text, rendered_text.get_rect(topleft=(x, 250 + 30*height)))
 
 #Loading background function
-def load_background(image_path: str | Path, screen_size: tuple) -> pygame.Surface:
+def load_background(image_path: str | Path, screen_size: tuple[int, int]) -> pygame.Surface:
     try:
         img = Image.open(image_path).convert("RGBA")
-        img = img.resize(screen_size, Image.LANCZOS)
+        img = img.resize(screen_size, Image.Resampling.LANCZOS)
         img_bytes = img.tobytes()
         surface = pygame.image.frombuffer(img_bytes, img.size, "RGBA").copy()
         return surface
@@ -213,7 +221,7 @@ def scroll_background_vertical(surface: pygame.Surface, background_y: int, speed
     return background_y
 
 #Hue shifter
-def rainbow_filter(surface: pygame.Surface, hue_shift: int) -> pygame.Surface:
+def rainbow_filter(surface: pygame.Surface, hue_shift: float) -> pygame.Surface:
     pixels = pygame.surfarray.array3d(surface)
     pixels = pixels.astype(np.float32) / 255
     r = pixels[:, :, 0]
@@ -263,7 +271,7 @@ def rainbow_filter(surface: pygame.Surface, hue_shift: int) -> pygame.Surface:
     rgb += m[:, :, None]
     rgb = np.clip(rgb * 255, 0, 255).astype(np.uint8)
     return pygame.surfarray.make_surface(rgb)
-hue_shift = 0
+hue_shift: float = 0.0
 
 #Art
 def load_art(art: str | Path) -> pygame.Surface:
@@ -445,10 +453,10 @@ settings_checkboxes = [
 settings_entries = [
     pygame.Rect(550, 270, 100, 50)
 ]
-entry_active = []
+entry_active: list[int] = []
 new_fps = ""
 
-def open_pause_menu(cursor_pos: tuple, play_button: pygame.Rect, exit_button: pygame.Rect, settings_button: pygame.Rect, settings_exit_button: pygame.Rect, settings_checkboxes: list, settings_entries: list, entry_active: list) -> None:
+def open_pause_menu(cursor_pos: tuple[int, int], play_button: pygame.Rect, exit_button: pygame.Rect, settings_button: pygame.Rect, settings_exit_button: pygame.Rect, settings_checkboxes: list[pygame.Rect], settings_entries: list[pygame.Rect], entry_active: list[int]) -> None:
     global settings, game_paused, settings_open
     if game_paused == True:
         if play_button.collidepoint(cursor_pos) == True:
@@ -482,15 +490,18 @@ def open_pause_menu(cursor_pos: tuple, play_button: pygame.Rect, exit_button: py
 
 
 #Alpha fade function
-def alpha_fade(surface: pygame.Surface, current_alpha: int, target_alpha: int, fade_speed: int) -> int:
+def alpha_fade(surface: pygame.Surface, current_alpha: int | None, target_alpha: int, fade_speed: int) -> int:
+    if current_alpha is None:
+        current_alpha = 0
+    
     if current_alpha < target_alpha:
         current_alpha = min(
-            current_alpha + fade_speed * dt,
+            int(current_alpha + fade_speed * dt),
             target_alpha
         )
     elif current_alpha > target_alpha:
         current_alpha = max(
-            current_alpha - fade_speed * dt,
+            int(current_alpha - fade_speed * dt),
             target_alpha
     )
     surface.set_alpha(int(current_alpha))
@@ -514,7 +525,7 @@ def pulsing(surface: pygame.Surface) -> pygame.Surface:
     return pygame.transform.scale(surface, new_size)
 
 #Raining function
-def raining(dt: float, rain: list, darkness: pygame.Surface, objects: list, transitioning: bool, current_area: str, remainder_time: int, lightning_duration: int, lightning_active: bool, lightning_end_time: int) -> tuple[int, bool, int]:
+def raining(dt: float, rain: list[list[int | float]], darkness: pygame.Surface, objects: list[pygame.Rect], transitioning: bool, current_area: str, remainder_time: int, lightning_duration: int, lightning_active: bool, lightning_end_time: int) -> tuple[int, bool, int]:
     global outside
     if transitioning == False and current_area == OUTSIDE:
         darkness.set_alpha(150)
@@ -657,7 +668,7 @@ class DisintegrationParticle:
         opacity = int(255 * (1 - self.age / self.lifetime))
         self.image.set_alpha(opacity)
         screen.blit(self.image, (self.x, self.y))
-def create_disintegration(image: pygame.Surface, position: tuple) -> list:
+def create_disintegration(image: pygame.Surface, position: tuple[int, int]) -> list[DisintegrationParticle]:
     particles = []
     pixel_size = 4
     for y in range(0, image.get_height(), pixel_size):
@@ -703,7 +714,7 @@ class Debris:
     def draw(self, screen: pygame.Surface) -> None:
         if self.age < self.lifetime:
             screen.blit(self.image, (self.x, self.y))
-def create_debris(image: pygame.Surface, position: tuple, pixel_size=4) -> list:
+def create_debris(image: pygame.Surface, position: tuple[int, int], pixel_size=4) -> list[Debris]:
     particles = []
     for y in range(0, image.get_height(), pixel_size):
         for x in range(0, image.get_width(), pixel_size):
@@ -782,7 +793,7 @@ class BOB:
         self.dying = False
         self.death_particles = []
 
-    def movement(self, dt: float, key: pygame.event.Event, collisions: list, passable_gameplay: list, game_paused: bool, current_area: str) -> None:
+    def movement(self, dt: float, key: pygame.key.ScancodeWrapper, collisions: list[pygame.Rect], passable_gameplay: list[pygame.Rect], game_paused: bool, current_area: str) -> None:
         if game_paused == True or self.dying == True:
             return
         
@@ -878,7 +889,7 @@ class BOB:
             if p.age < p.lifetime
         ]
         return len(self.death_particles) == 0
-    def respawn(self, position: tuple) -> None:
+    def respawn(self, position: tuple[int, int]) -> None:
         self.rect.topleft = position
         self.rect.height = self.normal_hitbox_height
         self.y = float(self.rect.y)
@@ -1345,9 +1356,9 @@ def level_one():
         if elevator_moving:
             move_y = elevator_speed * dt
             if elevator_speed > 0:
-                move_y = min(elevator_speed * dt, 600 - elevator_move_distance)
+                move_y = round(min(elevator_speed * dt, 600 - elevator_move_distance))
             else:
-                move_y = max(elevator_speed * dt, -600 - elevator_move_distance)
+                move_y = round(max(elevator_speed * dt, -600 - elevator_move_distance))
             elevator.y -= move_y
             elevator_floor.y -= move_y
             bob.rect.y -= move_y
@@ -1498,9 +1509,9 @@ def level_one():
         actual_scroll_x = 0
         if transitioning == False and game_paused == False and pygame.mixer.music.get_busy() == False:
             if key[pygame.K_a] == True:
-                scroll_x = 420 * dt
+                scroll_x = round(420 * dt)
             elif key[pygame.K_d] == True:
-                scroll_x = -420 * dt
+                scroll_x = round(-420 * dt)
             isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
             if isMoving == True:
                 if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1] - 100:
@@ -1562,7 +1573,7 @@ def level_one():
         #Falling baclony logic
         if balcony_falling == True:
             fall_speed = 180
-            move_y = min(fall_speed * dt, 200 - balcony_fall_distance)
+            move_y = round(min(fall_speed * dt, 200 - balcony_fall_distance))
             for rect in balcony:
                 rect.y += move_y
             balcony_fall_distance += move_y
@@ -2186,9 +2197,9 @@ def level_two():
         if falling_locked == False and easter_egg_one_on == False and bob.dying == False:
             if transitioning == False and game_paused == False and doom_is_impending == False and ending_level == False:
                 if key[pygame.K_a] == True:
-                    scroll_x = 420 * dt
+                    scroll_x = round(420 * dt)
                 if key[pygame.K_d] == True:
-                    scroll_x = -420 * dt
+                    scroll_x = round(-420 * dt)
                 isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
                 if isMoving == True:
                     if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
@@ -2281,7 +2292,7 @@ def level_two():
 
             elif falling_phase == 1:
                 alpha_fade(darkness, darkness.get_alpha(), 255, falling_fade_speed)
-                if darkness.get_alpha() >= 255:
+                if (darkness.get_alpha() or 0) >= 255:
                     for rect in world_objects:
                         rect.move_ip(0, -600)
                     miner_vector.y -= 600
@@ -2300,7 +2311,7 @@ def level_two():
 
             elif falling_phase == 2:
                 alpha_fade(darkness, darkness.get_alpha(), 200, falling_fade_speed)
-                if darkness.get_alpha() <= 200:
+                if (darkness.get_alpha() or 0) <= 200:
                     falling_locked = False
                     camera_locked = False
                     transitioning = False
@@ -2411,7 +2422,7 @@ def level_two():
                         easter_egg_one_on = True
                 else:
                     easter_egg_one_timer = None
-            if easter_egg_one_on == True and easter_egg_one_finished == False and pygame.time.get_ticks() - easter_egg_one_timer >= 10000:
+            if easter_egg_one_on == True and easter_egg_one_finished == False and easter_egg_one_timer is not None and pygame.time.get_ticks() - easter_egg_one_timer >= 10000:
                 easter_egg_one_sfx.play()
                 easter_egg_one.move_ip(-150 * dt, 0)
                 if easter_egg_one.left <= -100:
@@ -2563,7 +2574,7 @@ def level_two():
                 other_miner_vector = other_miner_vector.move_towards(target, 300 * dt)
                 other_miner.topleft = round(other_miner_vector.x), round(other_miner_vector.y)
 
-            if end_chase == True:
+            if end_chase == True and chase_ended is not None:
                 screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - chase_ended >= 15000:
                     achievements["I wanna run away..."] = True
@@ -2998,9 +3009,9 @@ def level_three():
         actual_scroll_x = 0
         if transitioning == False and game_paused == False:
             if key[pygame.K_a] == True:
-                scroll_x = 420 * dt
+                scroll_x = round(420 * dt)
             if key[pygame.K_d] == True:
-                scroll_x = -420 * dt
+                scroll_x = round(-420 * dt)
             isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
             if isMoving == True:
                 if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
@@ -3054,7 +3065,7 @@ def level_three():
         if elapsed_time < duration:
             elapsed_time += dt
             progress = min(elapsed_time / duration, 1)
-            pumpking.x += (target_x - start_x) * (progress - previous_progress)
+            pumpking.x += round((target_x - start_x) * (progress - previous_progress))
             previous_progress = progress
         if progress == 1 and door_timer_started == False:
             time_until_door_closes = pygame.time.get_ticks()
@@ -3067,7 +3078,7 @@ def level_three():
         if transitioning == True:
             if transition_stage == 0:
                 alpha_fade(darkness, darkness.get_alpha(), 255, 240)
-                if darkness.get_alpha() >= 255:
+                if (darkness.get_alpha() or 0) >= 255:
                     current_area = HOUSE
                     for rect in world_objects + [bob.rect]:
                         rect.move_ip(-800, 0)
@@ -3076,13 +3087,13 @@ def level_three():
                     transition_stage = 1
             elif transition_stage == 1:
                 alpha_fade(darkness, darkness.get_alpha(), 200, 240)
-                if darkness.get_alpha() <= 200:
+                if (darkness.get_alpha() or 0) <= 200:
                     transition_stage = 0
                     transitioning = False
                     transition_completed = True
             elif transition_stage == 2:
                 alpha_fade(darkness, darkness.get_alpha(), 255, 240)
-                if darkness.get_alpha() >= 255:
+                if (darkness.get_alpha() or 0) >= 255:
                     current_area = TOWER
                     for rect in world_objects:
                         rect.move_ip(0, -5400)
@@ -3095,7 +3106,7 @@ def level_three():
                     bossfight_timer = pygame.time.get_ticks()
                 if pygame.time.get_ticks() - bossfight_timer >= 2900:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
-                    if darkness.get_alpha() <= 175:
+                    if (darkness.get_alpha() or 0) <= 175:
                         checkpoint = {
                             "bob_pos": bob.rect.topleft,
                             "world_positions": [rect.topleft for rect in world_objects],
@@ -3107,7 +3118,8 @@ def level_three():
                         
 
         #Tower movement
-        if current_area == TOWER and darkness.get_alpha() <= 175:
+        darkness_alpha = darkness.get_alpha()
+        if current_area == TOWER and darkness_alpha is not None and darkness_alpha <= 175:
             raining_channel.pause()
             if lava_channel.get_busy() == False:
                 lava_channel.play(lava_bubbling_sfx, loops=-1)
@@ -3185,7 +3197,7 @@ def level_three():
         if current_area == HOUSE:
             screen.blit(pumpkings_house, (0, 0))
         elif current_area == TOWER:
-            tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, 150*dt)
+            tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, round(150*dt))
 
         #Drawing objects
         for rect in gameplay:
