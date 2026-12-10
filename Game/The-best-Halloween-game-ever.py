@@ -367,6 +367,7 @@ lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
 passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
 #Transforms
+fireball_art = pygame.transform.rotozoom(fireball_art, 0, 2)
 other_brick_art = pygame.transform.flip(brick_art, True, False)
 small_brick_art = pygame.transform.scale(brick_art, (50, 50))
 small_other_brick_art = pygame.transform.flip(small_brick_art, True, False)
@@ -729,11 +730,10 @@ def ease_in(t):
 class Fireball:
     def __init__(self, x, lava_y, image):
         self.x = x
-        self.lava_y = lava_y
         self.image = image
-        self.start_y = lava_y
-        self.y = lava_y
-        self.travel = 100
+        self.start_y = lava_y + 20
+        self.y = lava_y + 20
+        self.travel = 200
         self.angle = 0
         self.stage = 0
         self.timer = 0
@@ -2878,7 +2878,7 @@ def level_three():
     right_wall = pygame.Rect(4830, 5400, 10, 600)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
-    camera_lock_rect = pygame.Rect(3600, 0, 10, 600)
+    camera_lock_rect = pygame.Rect(3599, 0, 10, 600)
 
     world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
     tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
@@ -3130,7 +3130,7 @@ def level_three():
                 bob.y = float(bob.rect.y)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
-            if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
+            if pygame.time.get_ticks() - tower_stage_two_timer >= 42:
                 tower_stage_two = True
 
         #Lava scrolling
