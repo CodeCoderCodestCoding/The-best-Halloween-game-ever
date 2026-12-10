@@ -32,10 +32,10 @@ bootstrap_settings = {
     "FPS": 60,
     "Death sfx off": True
 }
-def save_settings(settings):
+def save_settings(settings: dict[str, int | bool | list]) -> None:
     with open(SETTINGS_FILE, "w") as file:
         json.dump(settings, file, indent=4)
-def load_settings():
+def load_settings() -> dict[str, int | bool | list]:
     if os.path.exists(SETTINGS_FILE):
         try:
             with open(SETTINGS_FILE, "r") as file:
@@ -54,10 +54,10 @@ bootstrap_levels_unlocked = {
     "Chapter 3": False
 }
 
-def unlock_level(levels):
+def unlock_level(levels: dict[str, bool]) -> None:
     with open(LEVELS_UNLOCKED, "w") as file:
         json.dump(levels, file, indent=4)
-def load_levels():
+def load_levels() -> dict[str, bool]:
     if os.path.exists(LEVELS_UNLOCKED):
         try:
             with open(LEVELS_UNLOCKED, "r") as file:
@@ -78,10 +78,10 @@ bootstrap_achievements = {
     "BOOOOOOOOOOOO...": False,
     "I wanna run away...": False
 }
-def unlock_achievement(achievements):
+def unlock_achievement(achievements: dict[str, bool]) -> None:
     with open(ACHIEVEMENTS, "w") as file:
         json.dump(achievements, file, indent=4)
-def load_achievements():
+def load_achievements() -> dict[str, bool]:
     if os.path.exists(ACHIEVEMENTS):
         try:
             with open(ACHIEVEMENTS, "r") as file:
@@ -165,12 +165,12 @@ tome_content_rect = pygame.Rect(25, 25, 750, 550)
 inventory_title = menu_font.render("Inventory", False, (255, 255, 255))
 inventory_title_rect = inventory_title.get_rect(topleft = (350, 50))
 
-def update_text(font, text, colour, x, height):
+def update_text(font: pygame.font.Font, text: str, colour: tuple, x: int, height: float) -> tuple[pygame.Surface, pygame.Rect]:
     rendered_text = font.render(str(text), False, colour)
     return [rendered_text, rendered_text.get_rect(topleft=(x, 250 + 30*height))]
 
 #Loading background function
-def load_background(image_path, screen_size):
+def load_background(image_path: str | Path, screen_size: tuple) -> pygame.Surface:
     try:
         img = Image.open(image_path).convert("RGBA")
         img = img.resize(screen_size, Image.LANCZOS)
@@ -198,14 +198,14 @@ pumpkings_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Pumpking
 bossfight_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Bossfight background.jpg", screen_size)
 
 #Scroll background
-def scroll_background(surface, background_x, speed):
+def scroll_background(surface: pygame.Surface, background_x: int, speed: int) -> int:
     background_width = surface.get_width()
     background_x = (background_x + speed) % background_width
     screen.blit(surface, (background_x - background_width, 0))
     screen.blit(surface, (background_x, 0))
     return background_x
 
-def scroll_background_vertical(surface, background_y, speed):
+def scroll_background_vertical(surface: pygame.Surface, background_y: int, speed: int) -> int:
     background_height = surface.get_height()
     background_y = (background_y + speed) % background_height
     screen.blit(surface, (0, background_y - background_height))
@@ -213,7 +213,7 @@ def scroll_background_vertical(surface, background_y, speed):
     return background_y
 
 #Hue shifter
-def rainbow_filter(surface, hue_shift):
+def rainbow_filter(surface: pygame.Surface, hue_shift: int) -> pygame.Surface:
     pixels = pygame.surfarray.array3d(surface)
     pixels = pixels.astype(np.float32) / 255
     r = pixels[:, :, 0]
@@ -266,7 +266,7 @@ def rainbow_filter(surface, hue_shift):
 hue_shift = 0
 
 #Art
-def load_art(art):
+def load_art(art: str | Path) -> pygame.Surface:
     try:
         return pygame.image.load(art)
     except Exception as e:
@@ -448,7 +448,7 @@ settings_entries = [
 entry_active = []
 new_fps = ""
 
-def open_pause_menu(cursor_pos, play_button, exit_button, settings_button, settings_exit_button, settings_checkboxes, settings_entries, entry_active):
+def open_pause_menu(cursor_pos: tuple, play_button: pygame.Rect, exit_button: pygame.Rect, settings_button: pygame.Rect, settings_exit_button: pygame.Rect, settings_checkboxes: list, settings_entries: list, entry_active: list) -> None:
     global settings, game_paused, settings_open
     if game_paused == True:
         if play_button.collidepoint(cursor_pos) == True:
@@ -482,7 +482,7 @@ def open_pause_menu(cursor_pos, play_button, exit_button, settings_button, setti
 
 
 #Alpha fade function
-def alpha_fade(surface, current_alpha, target_alpha, fade_speed):
+def alpha_fade(surface: pygame.Surface, current_alpha: int, target_alpha: int, fade_speed: int) -> int:
     if current_alpha < target_alpha:
         current_alpha = min(
             current_alpha + fade_speed * dt,
@@ -497,7 +497,7 @@ def alpha_fade(surface, current_alpha, target_alpha, fade_speed):
     return current_alpha
 
 #Pusling
-def pulsing(surface):
+def pulsing(surface: pygame.Surface) -> pygame.Surface:
     pulse_duration = 0.5
     pulse_amount = 0.15
 
@@ -514,7 +514,7 @@ def pulsing(surface):
     return pygame.transform.scale(surface, new_size)
 
 #Raining function
-def raining(dt, rain, darkness, objects, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time):
+def raining(dt: float, rain: list, darkness: pygame.Surface, objects: list, transitioning: bool, current_area: str, remainder_time: int, lightning_duration: int, lightning_active: bool, lightning_end_time: int) -> tuple[int, bool, int]:
     global outside
     if transitioning == False and current_area == OUTSIDE:
         darkness.set_alpha(150)
@@ -586,16 +586,16 @@ class Inventory:
     def __init__(self):
         self.items = []
 
-    def add(self, item):
+    def add(self, item: str) -> None:
         self.items.append(item)
 
-    def remove(self, item):
+    def remove(self, item: str) -> None:
         if item in self.items:
             self.items.remove(item)
 
-    def has(self, item):
+    def has(self, item: str) -> bool:
         return item in self.items
-def draw_inventory():
+def draw_inventory() -> None:
     if inventory_open == True:
         screen.blit(inventory_surface, inventory_rect.topleft)
         pygame.draw.rect(screen, (255, 255, 255), inventory_rect, 3)
@@ -605,7 +605,7 @@ def draw_inventory():
         else:
             for k in range(len(inventory.items)):
                 screen.blit(text_font.render(inventory.items[k], False, (255, 255, 255)), (75, 75 + 50*k))
-def open_inventory(event):
+def open_inventory(event: pygame.event.Event) -> None:
     global inventory_open
     if event.type == pygame.KEYDOWN:
         if event.key == pygame.K_e:
@@ -615,7 +615,7 @@ inventory = Inventory()
 
 #Spikey spikes
 class Spike:
-    def __init__(self, x: int, y: int, flipped: bool):
+    def __init__(self, x: int, y: int, flipped: bool) -> None:
         self.surface = pygame.Surface((100, 100), pygame.SRCALPHA)
         self.flipped = flipped
 
@@ -635,7 +635,7 @@ class Spike:
 
 #Death animation
 class DisintegrationParticle:
-    def __init__(self, image, x, y):
+    def __init__(self, image: pygame.Surface, x: int, y: int) -> None:
         self.image = image
         self.x = x
         self.y = y
@@ -646,7 +646,7 @@ class DisintegrationParticle:
         self.lifetime = random.uniform(0.9, 1.7)
         self.age = 0
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
         self.age += dt
         self.x += self.vx * dt
         self.y += self.vy * dt
@@ -657,7 +657,7 @@ class DisintegrationParticle:
         opacity = int(255 * (1 - self.age / self.lifetime))
         self.image.set_alpha(opacity)
         screen.blit(self.image, (self.x, self.y))
-def create_disintegration(image, position):
+def create_disintegration(image: pygame.Surface, position: tuple) -> list:
     particles = []
     pixel_size = 4
     for y in range(0, image.get_height(), pixel_size):
@@ -682,7 +682,7 @@ def create_disintegration(image, position):
 
 #Explosion animation
 class Debris:
-    def __init__(self, x, y, image):
+    def __init__(self, x: int, y: int, image: pygame.Surface) -> None:
         self.image = image
         self.x = x
         self.y = y
@@ -694,16 +694,16 @@ class Debris:
         self.lifetime = random.uniform(0.5, 1.2)
         self.age = 0
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
         self.age += dt
         self.x += self.vx * dt
         self.y += self.vy * dt
         self.vy += self.gravity * dt
 
-    def draw(self, screen):
+    def draw(self, screen: pygame.Surface) -> None:
         if self.age < self.lifetime:
             screen.blit(self.image, (self.x, self.y))
-def create_debris(image, position, pixel_size=4):
+def create_debris(image: pygame.Surface, position: tuple, pixel_size=4) -> list:
     particles = []
     for y in range(0, image.get_height(), pixel_size):
         for x in range(0, image.get_width(), pixel_size):
@@ -722,13 +722,13 @@ def create_debris(image, position, pixel_size=4):
             )
     return particles
 
-def ease_out(t):
+def ease_out(t: float) -> float:
     return 1 - (1-t) ** 3
-def ease_in(t):
+def ease_in(t: float) -> float:
     return t ** 3
 #Fireball
 class Fireball:
-    def __init__(self, x, lava_y, image):
+    def __init__(self, x: int, lava_y: int, image: pygame.Surface) -> None:
         self.x = x
         self.image = image
         self.start_y = lava_y + 20
@@ -742,7 +742,7 @@ class Fireball:
         self.down_duration = 0.5
         self.finished = False
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
         self.timer += dt
         if self.stage == 0:
             progress = min(self.timer / self.up_duration, 1)
@@ -761,46 +761,36 @@ class Fireball:
             self.y = self.start_y - self.travel * (1-ease_in(progress))
             if progress >= 1:
                 self.finished = True
-    def draw(self, screen):
+    def draw(self, screen: pygame.Surface) -> None:
         rotated_image = pygame.transform.rotate(self.image, self.angle)
         rect = rotated_image.get_rect(center=(self.x, self.y))
         screen.blit(rotated_image, rect)
 
 #BOB
 class BOB:
-    def __init__(self, x: int, y: int):
-        # Hitbox
+    def __init__(self, x: int, y: int) -> None:
         self.rect = pygame.Rect(x, y, 75, 100)
         self.normal_hitbox_height = 100
         self.crouch_hitbox_height = 50
-
-        # Movement
         self.velocity_y = 0
         self.jump_speed = 900
         self.gravity = 2880
         self.on_ground = False
         self.isCrouching = False
         self.y = float(self.rect.y)
-
-        # Artwork
         self.art = bob_art
-
-        #Death
         self.dying = False
         self.death_particles = []
 
-    def movement(self, dt, key, collisions, passable_gameplay, game_paused, current_area):
-
+    def movement(self, dt: float, key: pygame.event.Event, collisions: list, passable_gameplay: list, game_paused: bool, current_area: str) -> None:
         if game_paused == True or self.dying == True:
             return
-
-        # Crouching
+        
         crouch_request = (
             key[pygame.K_s]
             and self.on_ground
             and self.velocity_y == 0
         )
-
         if crouch_request == True:
             self.isCrouching = True
         else:
@@ -821,13 +811,11 @@ class BOB:
         self.rect.bottom = old_bottom
         self.y = float(self.rect.y)
 
-        # Jumping
         if key[pygame.K_w] == True and self.on_ground == True and self.isCrouching == False :
             self.velocity_y = -self.jump_speed
             self.on_ground = False
             jump_sfx.play()
 
-        # Gravity
         previous = self.rect.copy()
         self.velocity_y += self.gravity * dt
         self.y += self.velocity_y * dt
@@ -854,18 +842,16 @@ class BOB:
                     self.velocity_y = 0
                     self.on_ground = True
 
-        #Floor collision
         if self.rect.bottom >= screen_size[1] - 100 and current_area == OUTSIDE:
             self.rect.bottom = screen_size[1] - 100
             self.y = float(self.rect.y)
             self.velocity_y = 0
             self.on_ground = True
 
-        # Landing
         if self.on_ground == True and was_on_ground == False and previous.bottom < self.rect.bottom:
             landing_sfx.play()
 
-    def draw(self, screen):
+    def draw(self, screen: pygame.Surface) -> None:
         if self.isCrouching == True:
             self.art = crouching_art
         else:
@@ -874,14 +860,14 @@ class BOB:
         art_y = self.rect.bottom - self.art.get_height()
         screen.blit(self.art, (art_x, art_y))
 
-    def start_death(self):
+    def start_death(self) -> None:
         if self.dying:
             return
         self.death_particles = create_disintegration(bob_art, self.rect.topleft)
         if settings["Death sfx off"] == True:
             death_sfx.play()
         self.dying = True
-    def update_death(self, dt, screen):
+    def update_death(self, dt: float, screen: pygame.Surface) -> None | bool:
         if not self.dying:
             return False
         for particle in self.death_particles:
@@ -892,7 +878,7 @@ class BOB:
             if p.age < p.lifetime
         ]
         return len(self.death_particles) == 0
-    def respawn(self, position):
+    def respawn(self, position: tuple) -> None:
         self.rect.topleft = position
         self.rect.height = self.normal_hitbox_height
         self.y = float(self.rect.y)
@@ -1340,7 +1326,7 @@ def level_one():
                                     elevator_speed = -180
                                     elevator_moving = True
 
-        def elevator_arrived():
+        def elevator_arrived() -> None:
             nonlocal elevator_moving
             global current_area
             elevator_moving = False
@@ -1805,7 +1791,7 @@ def level_two():
     miner_art.set_alpha(128)
 
     #Functions
-    def bobbing(rect, start_y, end_y, speed, direction):
+    def bobbing(rect: pygame.Rect, start_y: int, end_y: int, speed: int, direction: int):
         if rect.y <= end_y:
             direction = 1
         elif rect.y >= start_y:
@@ -2656,7 +2642,7 @@ def level_three():
     outside = stormy_outside
 
     #Functions
-    def spawn_fireball():
+    def spawn_fireball() -> None:
         lava_rect = random.choice(lava)
         fireballs.append(Fireball(random.randint(lava_rect.left, lava_rect.right), lava_rect.bottom, fireball_art))
 
@@ -3323,7 +3309,7 @@ def level_three():
 
         pygame.display.flip()
 
-def level_select(events):
+def level_select(events: list[pygame.event.Event]) -> None:
     global level_select_open, level_menu_just_opened, levels_unlocked, level_two_text, level_three_text
 
     level_menu = pygame.Surface((750, 550), pygame.SRCALPHA)
@@ -3370,7 +3356,7 @@ def level_select(events):
     pygame.draw.rect(screen, (255, 255, 255), level_menu_rect, 3)
 
 achievements_scroll = 0
-def achievements_menu(events):
+def achievements_menu(events: list[pygame.event.Event]) -> None:
     global achievements_open, achievements_just_opened, achievements, achievements_scroll
 
     achievements_menu = pygame.Surface((750, 550), pygame.SRCALPHA)
@@ -3432,7 +3418,7 @@ def main_menu():
     achievements_open = False
 
     #Ghost move
-    def ghost_move():
+    def ghost_move() -> None:
         side = random.choice(["Left", "Right"])
         ghost_scroll = 420 * dt
         if side == "Left":
