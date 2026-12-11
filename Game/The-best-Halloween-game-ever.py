@@ -750,7 +750,7 @@ class Fireball:
         self.stage = 0
         self.timer = 0
         self.up_duration = 0.8
-        self.spin_start = 0.3
+        self.spin_start = 0.4
         self.down_duration = 0.5
         self.finished = False
 
@@ -2723,142 +2723,171 @@ def level_three():
         for k in range(8)
     ]
     tower_base = [
-        pygame.Rect(100*k + 4030, 5700, 100, 100)
+        pygame.Rect(100*k + 4030, 6700, 100, 100)
         for k in range(8)
     ]
     lava = [
-        pygame.Rect(100*k + 4030, 5900, 100, 100)
+        pygame.Rect(100*k + 4030, 6900, 100, 100)
         for k in range(8)
     ]
     tower_gameplay = [
-        pygame.Rect(4030, 5500, 100, 100),
-        pygame.Rect(4130, 5500, 100, 100),
-        pygame.Rect(4230, 5500, 100, 100),
-        pygame.Rect(4330, 5500, 100, 100),
-        pygame.Rect(4430, 5500, 100, 100),
-        pygame.Rect(4530, 5500, 100, 100),
-        pygame.Rect(4030, 5400, 100, 100),
-        pygame.Rect(4130, 5400, 100, 100),
-        pygame.Rect(4230, 5400, 100, 100),
-        pygame.Rect(4330, 5400, 100, 100),
-        pygame.Rect(4430, 5400, 100, 100),
-        pygame.Rect(4030, 5300, 100, 100),
-        pygame.Rect(4130, 5300, 100, 100),
-        pygame.Rect(4230, 5300, 100, 100),
-        pygame.Rect(4330, 5300, 100, 100),
-        pygame.Rect(4730, 5300, 100, 100),
-        pygame.Rect(4530, 5100, 50, 50),
-        pygame.Rect(4580, 5100, 50, 50),
-        pygame.Rect(4130, 5100, 100, 100),
-        pygame.Rect(4030, 5200, 100, 100),
-        pygame.Rect(4430, 4850, 50, 50),
-        pygame.Rect(4680, 4750, 50, 50),
-        pygame.Rect(4730, 4850, 100, 100),
-        pygame.Rect(4430, 4350, 100, 100),
-        pygame.Rect(4330, 4350, 100, 100),
-        pygame.Rect(4230, 4350, 100, 100),
-        pygame.Rect(4230, 4000, 100, 100),
-        pygame.Rect(4330, 4000, 100, 100),
-        pygame.Rect(4430, 4000, 100, 100),
-        pygame.Rect(4230, 3800, 50, 50),
-        pygame.Rect(4280, 3800, 50, 50),
-        pygame.Rect(4330, 3800, 100, 100),
-        pygame.Rect(4430, 3800, 50, 50),
-        pygame.Rect(4480, 3800, 50, 50),
-        pygame.Rect(4580, 4000, 50, 50),
-        pygame.Rect(4630, 3900, 50, 50),
-        pygame.Rect(4680, 3800, 50, 50),
-        pygame.Rect(4730, 3700, 50, 50),
-        pygame.Rect(4780, 3600, 50, 50),
-        pygame.Rect(4430, 3600, 50, 50),
-        pygame.Rect(4030, 3600, 100, 100),
-        pygame.Rect(4530, 2900, 100, 100),
-        pygame.Rect(4230, 2900, 100, 100),
-        pygame.Rect(4230, 2600, 100, 100),
-        pygame.Rect(4530, 2600, 100, 100),
-        pygame.Rect(4430, 2300, 50, 50),
-        pygame.Rect(4330, 2300, 100, 100),
-        pygame.Rect(4230, 2300, 100, 100),
+        pygame.Rect(4030, 6500, 100, 100),
+        pygame.Rect(4130, 6500, 100, 100),
+        pygame.Rect(4230, 6500, 100, 100),
+        pygame.Rect(4330, 6500, 100, 100),
+        pygame.Rect(4430, 6500, 100, 100),
+        pygame.Rect(4530, 6500, 100, 100),
+        pygame.Rect(4030, 6400, 100, 100),
+        pygame.Rect(4130, 6400, 100, 100),
+        pygame.Rect(4230, 6400, 100, 100),
+        pygame.Rect(4330, 6400, 100, 100),
+        pygame.Rect(4430, 6400, 100, 100),
+        pygame.Rect(4030, 6300, 100, 100),
+        pygame.Rect(4130, 6300, 100, 100),
+        pygame.Rect(4230, 6300, 100, 100),
+        pygame.Rect(4330, 6300, 100, 100),
+        pygame.Rect(4730, 6300, 100, 100),
+        pygame.Rect(4530, 6100, 50, 50),
+        pygame.Rect(4580, 6100, 50, 50),
+        pygame.Rect(4130, 6100, 100, 100),
+        pygame.Rect(4030, 6200, 100, 100),
+        pygame.Rect(4430, 5850, 50, 50),
+        pygame.Rect(4680, 5750, 50, 50),
+        pygame.Rect(4730, 5850, 100, 100),
+        pygame.Rect(4430, 5350, 100, 100),
+        pygame.Rect(4330, 5350, 100, 100),
+        pygame.Rect(4230, 5350, 100, 100),
+        pygame.Rect(4230, 5000, 100, 100),
+        pygame.Rect(4330, 5000, 100, 100),
+        pygame.Rect(4430, 5000, 100, 100),
+        pygame.Rect(4230, 4800, 50, 50),
+        pygame.Rect(4280, 4800, 50, 50),
+        pygame.Rect(4330, 4800, 100, 100),
+        pygame.Rect(4430, 4800, 50, 50),
+        pygame.Rect(4480, 4800, 50, 50),
+        pygame.Rect(4580, 5000, 50, 50),
+        pygame.Rect(4630, 4900, 50, 50),
+        pygame.Rect(4680, 4800, 50, 50),
+        pygame.Rect(4730, 4700, 50, 50),
+        pygame.Rect(4780, 4600, 50, 50),
+        pygame.Rect(4430, 4600, 50, 50),
+        pygame.Rect(4030, 4600, 100, 100),
+        pygame.Rect(4530, 3900, 100, 100),
+        pygame.Rect(4230, 3900, 100, 100),
+        pygame.Rect(4230, 3600, 100, 100),
+        pygame.Rect(4530, 3600, 100, 100),
+        pygame.Rect(4430, 3300, 50, 50),
+        pygame.Rect(4330, 3300, 100, 100),
+        pygame.Rect(4230, 3300, 100, 100),
+        pygame.Rect(4130, 3300, 100, 100),
+        pygame.Rect(4030, 3300, 100, 100),
+        pygame.Rect(4030, 2700, 100, 100),
+        pygame.Rect(4330, 3000, 100, 100),
+        pygame.Rect(4630, 2900, 100, 100),
+        pygame.Rect(4430, 2500, 100, 100),
+        pygame.Rect(4630, 2500, 100, 100),
         pygame.Rect(4130, 2300, 100, 100),
-        pygame.Rect(4030, 2300, 100, 100),
-        pygame.Rect(4030, 1700, 100, 100),
-        pygame.Rect(4330, 2000, 100, 100),
-        pygame.Rect(4630, 1900, 100, 100),
-        pygame.Rect(4430, 1500, 100, 100),
-        pygame.Rect(4630, 1500, 100, 100),
-        pygame.Rect(4030, 1400, 100, 100)
+        pygame.Rect(4430, 2000, 50, 50),
+        pygame.Rect(4780, 1950, 50, 50),
     ]
     tower_fake_gameplay = [
-        pygame.Rect(4230, 3900, 100, 100),
-        pygame.Rect(4430, 3900, 100, 100),
-        pygame.Rect(4530, 1500, 100, 100)
+        pygame.Rect(4230, 4900, 100, 100),
+        pygame.Rect(4430, 4900, 100, 100),
+        pygame.Rect(4530, 2500, 100, 100)
     ]
     tower_passable_gameplay = [
-        pygame.Rect(4630, 5580, 100, 20),
-        pygame.Rect(4730, 5200, 100, 20),
-        pygame.Rect(4230, 5180, 100, 20),
-        pygame.Rect(4130, 5000, 100, 20),
-        pygame.Rect(4130, 4900, 100, 20),
-        pygame.Rect(4030, 4350, 100, 20),
-        pygame.Rect(4030, 4250, 100, 20),
-        pygame.Rect(4030, 4150, 100, 20),
-        pygame.Rect(4030, 4050, 100, 20),
-        pygame.Rect(4030, 3950, 100, 20),
-        pygame.Rect(4030, 3850, 100, 20),
-        pygame.Rect(4030, 3500, 100, 20),
-        pygame.Rect(4030, 3400, 100, 20),
-        pygame.Rect(4030, 3300, 100, 20),
-        pygame.Rect(4630, 3200, 100, 20),
-        pygame.Rect(4630, 3100, 100, 20),
-        pygame.Rect(4630, 3000, 100, 20),
-        pygame.Rect(4630, 2900, 100, 20),
-        pygame.Rect(4130, 2900, 100, 20),
-        pygame.Rect(4030, 2800, 100, 20),
-        pygame.Rect(4130, 2700, 100, 20),
-        pygame.Rect(4730, 2500, 100, 20),
+        pygame.Rect(4630, 6580, 100, 20),
+        pygame.Rect(4730, 6200, 100, 20),
+        pygame.Rect(4230, 6180, 100, 20),
+        pygame.Rect(4130, 6000, 100, 20),
+        pygame.Rect(4130, 5900, 100, 20),
+        pygame.Rect(4030, 5350, 100, 20),
+        pygame.Rect(4030, 5250, 100, 20),
+        pygame.Rect(4030, 5150, 100, 20),
+        pygame.Rect(4030, 5050, 100, 20),
+        pygame.Rect(4030, 4950, 100, 20),
+        pygame.Rect(4030, 4850, 100, 20),
+        pygame.Rect(4030, 4500, 100, 20),
+        pygame.Rect(4030, 4400, 100, 20),
+        pygame.Rect(4030, 4300, 100, 20),
+        pygame.Rect(4630, 4200, 100, 20),
+        pygame.Rect(4630, 4100, 100, 20),
+        pygame.Rect(4630, 4000, 100, 20),
+        pygame.Rect(4630, 3900, 100, 20),
+        pygame.Rect(4130, 3900, 100, 20),
+        pygame.Rect(4030, 3800, 100, 20),
+        pygame.Rect(4130, 3700, 100, 20),
+        pygame.Rect(4730, 3500, 100, 20),
+        pygame.Rect(4730, 3400, 100, 20),
+        pygame.Rect(4730, 3300, 100, 20),
+        pygame.Rect(4030, 3200, 100, 20),
+        pygame.Rect(4030, 3100, 100, 20),
+        pygame.Rect(4030, 3000, 100, 20),
+        pygame.Rect(4330, 2800, 100, 20),
+        pygame.Rect(4130, 2780, 100, 20),
+        pygame.Rect(4330, 2600, 100, 20),
+        pygame.Rect(4330, 2500, 100, 20),
         pygame.Rect(4730, 2400, 100, 20),
         pygame.Rect(4730, 2300, 100, 20),
+        pygame.Rect(4530, 2300, 100, 20),
         pygame.Rect(4030, 2200, 100, 20),
-        pygame.Rect(4030, 2100, 100, 20),
-        pygame.Rect(4030, 2000, 100, 20),
-        pygame.Rect(4330, 1800, 100, 20),
-        pygame.Rect(4130, 1780, 100, 20),
-        pygame.Rect(4330, 1600, 100, 20),
-        pygame.Rect(4330, 1500, 100, 20),
-        pygame.Rect(4730, 1400, 100, 20),
-        pygame.Rect(4730, 1300, 100, 20),
-        pygame.Rect(4530, 1300, 100, 20)
+        pygame.Rect(4130, 2100, 100, 20),
+        pygame.Rect(4730, 1850, 100, 20),
+        pygame.Rect(4730, 1750, 100, 20),
+        pygame.Rect(4730, 1650, 100, 20)
     ]
     tower_spikes = [
-        Spike(4330, 5200, False),
-        Spike(4030, 5100, False),
-        Spike(4730, 4750, False),
-        Spike(4430, 4100, True),
-        Spike(4330, 4250, False),
-        Spike(4230, 3700, False),
-        Spike(4330, 3700, False),
-        Spike(4430, 3700, False),
-        Spike(4130, 3200, False),
+        Spike(4330, 6200, False),
+        Spike(4030, 6100, False),
+        Spike(4730, 5750, False),
+        Spike(4430, 5100, True),
+        Spike(4330, 5250, False),
+        Spike(4230, 4700, False),
+        Spike(4330, 4700, False),
+        Spike(4430, 4700, False),
+        Spike(4130, 4200, False),
+        Spike(4330, 4200, False),
+        Spike(4530, 4200, False),
+        Spike(4730, 4200, False),
+        Spike(4530, 3700, True),
+        Spike(4230, 3700, True),
         Spike(4330, 3200, False),
-        Spike(4530, 3200, False),
-        Spike(4730, 3200, False),
-        Spike(4530, 2700, True),
-        Spike(4230, 2700, True),
-        Spike(4330, 2200, False),
-        Spike(4030, 1800, True)
+        Spike(4030, 2800, True)
     ]
     tower_buttons = [
-        pygame.Rect(4790, 4663, 40, 74),
-        pygame.Rect(4030, 3187, 40, 74)
+        pygame.Rect(4790, 5663, 40, 74),
+        pygame.Rect(4030, 4187, 40, 74),
+        pygame.Rect(4790, 1563, 40, 74)
     ]
     path_one = [
-        pygame.Rect(4630, 4650, 50, 50),
-        pygame.Rect(4570, 4550, 50, 50),
-        pygame.Rect(4530, 4450, 50, 50)
+        pygame.Rect(4630, 5650, 50, 50),
+        pygame.Rect(4570, 5550, 50, 50),
+        pygame.Rect(4530, 5450, 50, 50)
     ]
     path_two = [
-        pygame.Rect(4130 + 100*k, 3300, 100, 100)
+        pygame.Rect(4130 + 100*k, 4300, 100, 100)
         for k in range(7)
+    ]
+    path_three = [
+        pygame.Rect(4630, 1650, 100, 100),
+        pygame.Rect(4330, 1650, 100, 100),
+        pygame.Rect(4230, 1650, 100, 100),
+        Spike(4230, 1550, False),
+        pygame.Rect(4130, 1650, 100, 100),
+        pygame.Rect(4030, 1550, 100, 20),
+        pygame.Rect(4030, 1450, 100, 20),
+        pygame.Rect(4030, 1350, 100, 20),
+        pygame.Rect(4030, 1263, 40, 74)
+    ]
+    path_four = [
+        pygame.Rect(4130, 1250, 100, 100),
+        pygame.Rect(4330, 1250, 100, 100),
+        Spike(4330, 1150, False),
+        pygame.Rect(4530, 1250, 100, 100),
+        pygame.Rect(4730, 1150, 100, 20),
+        pygame.Rect(4730, 1050, 100, 20),
+        pygame.Rect(4730, 950, 100, 20),
+        pygame.Rect(4730, 850, 100, 20),
     ]
     fireballs = []
 
@@ -2868,8 +2897,8 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
-    left_wall = pygame.Rect(4020, 5400, 10, 600)
-    right_wall = pygame.Rect(4830, 5400, 10, 600)
+    left_wall = pygame.Rect(4020, 6400, 10, 600)
+    right_wall = pygame.Rect(4830, 6400, 10, 600)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3599, 0, 10, 600)
@@ -2881,6 +2910,12 @@ def level_three():
     fake_filter = pygame.Surface((100, 100))
     fake_filter.fill((0, 0, 0))
     fake_filter.set_alpha(64)
+
+    #Inventory
+    inventory_surface = pygame.Surface((750, 550))
+    inventory_surface.set_alpha(223)
+    inventory_surface.fill((0, 0, 0))
+    inventory_rect = pygame.Rect(25, 25, 750, 550)
 
     #BOB
     bob = BOB(300, 400)
@@ -2991,6 +3026,19 @@ def level_three():
                                 for rect in path_two:
                                     tower_gameplay.append(rect)
 
+                            #Button 2
+                            if k == 2:
+                                for obj in path_three:
+                                    if isinstance(obj, Spike):
+                                        tower_spikes.append(obj)
+                                    elif obj.height == 20:
+                                        tower_passable_gameplay.append(obj)
+                                    elif obj.height == 74:
+                                        tower_buttons.append(obj)
+                                        not_pressed.append(obj)
+                                    else:
+                                        tower_gameplay.append(obj)
+
                             not_pressed.remove(button)
                             pressed.append(button)
                             click_sfx.play()
@@ -3093,7 +3141,7 @@ def level_three():
                 if (darkness.get_alpha() or 0) >= 255:
                     current_area = TOWER
                     for rect in world_objects:
-                        rect.move_ip(0, -5400)
+                        rect.move_ip(0, -6400)
                     bob.rect.topleft = (350, 200)
                     transition_stage = 3
             elif transition_stage == 3:
@@ -3101,7 +3149,7 @@ def level_three():
                     pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Boss music.ogg")
                     pygame.mixer.music.play()
                     bossfight_timer = pygame.time.get_ticks()
-                if pygame.time.get_ticks() - bossfight_timer >= 2900:
+                if pygame.time.get_ticks() - bossfight_timer >= 7700/3:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
                     if (darkness.get_alpha() or 0) <= 175:
                         checkpoint = {
@@ -3125,7 +3173,7 @@ def level_three():
                 bob.y = float(bob.rect.y)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
-            if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
+            if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
                 tower_stage_two = True
 
         #Lava scrolling
@@ -3184,6 +3232,7 @@ def level_three():
                     pygame.mixer.music.play(start=2.9)
                     fireball_timer = 0
                     tower_stage_two_timer = pygame.time.get_ticks()
+                    darkness.fill((0, 0, 0))
                     fireballs.clear()
                     tower_stage_two = False
             else:
@@ -3208,12 +3257,12 @@ def level_three():
         for rect in passable_gameplay:
             screen.blit(passable_art, rect.topleft)
         for rect in not_pressed:
-            if rect in [tower_buttons[1]]:
+            if rect in [tower_buttons[1], *([tower_buttons[3]] if tower_buttons[2] in pressed else [])]:
                 screen.blit(rotated_left_not_pressed_button_art, rect.topleft)
             else:
                 screen.blit(rotated_right_not_pressed_button_art, rect.topleft)
         for rect in pressed:
-            if rect in [tower_buttons[1]]:
+            if rect in [tower_buttons[1], *([tower_buttons[3]] if tower_buttons[2] in pressed else [])]:
                 screen.blit(rotated_left_pressed_button_art, rect.topleft)
             else:
                 screen.blit(rotated_right_pressed_button_art, rect.topleft)
