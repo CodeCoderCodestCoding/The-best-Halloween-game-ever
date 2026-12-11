@@ -741,15 +741,16 @@ def ease_in(t: float) -> float:
 class Fireball:
     def __init__(self, x: int, lava_y: int, image: pygame.Surface) -> None:
         self.x = x
-        self.image = image
-        self.start_y = lava_y + 20
         self.y = lava_y + 20
+        self.image = image
+        self.rect = image.get_rect(center=(self.x, self.y))
+        self.start_y = lava_y + 20
         self.travel = 200
         self.angle = 0
         self.stage = 0
         self.timer = 0
-        self.up_duration = 0.5
-        self.spin_duration = 0.7
+        self.up_duration = 0.8
+        self.spin_start = 0.3
         self.down_duration = 0.5
         self.finished = False
 
@@ -758,24 +759,21 @@ class Fireball:
         if self.stage == 0:
             progress = min(self.timer / self.up_duration, 1)
             self.y = self.start_y - self.travel * ease_out(progress)
+            if self.timer >= self.spin_start:
+                spin_progress = min((self.timer - self.spin_start)/(self.up_duration - self.spin_start), 1)
+                self.angle = -180*spin_progress
             if progress >= 1:
                 self.stage = 1
                 self.timer = 0
         elif self.stage == 1:
-            progress = min(self.timer / self.spin_duration, 1)
-            self.angle = -180 * progress
-            if progress >= 1:
-                self.stage = 2
-                self.timer = 0
-        elif self.stage == 2:
             progress = min(self.timer / self.down_duration, 1)
             self.y = self.start_y - self.travel * (1-ease_in(progress))
             if progress >= 1:
                 self.finished = True
     def draw(self, screen: pygame.Surface) -> None:
         rotated_image = pygame.transform.rotate(self.image, self.angle)
-        rect = rotated_image.get_rect(center=(self.x, self.y))
-        screen.blit(rotated_image, rect)
+        self.rect = rotated_image.get_rect(center=(self.x, self.y))
+        screen.blit(rotated_image, self.rect)
 
 #BOB
 class BOB:
@@ -2847,8 +2845,7 @@ def level_three():
         Spike(4530, 2700, True),
         Spike(4230, 2700, True),
         Spike(4330, 2200, False),
-        Spike(4030, 1800, True),
-        Spike(4030, 1600, False)
+        Spike(4030, 1800, True)
     ]
     tower_buttons = [
         pygame.Rect(4790, 4663, 40, 74),
@@ -3128,7 +3125,7 @@ def level_three():
                 bob.y = float(bob.rect.y)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
-            if pygame.time.get_ticks() - tower_stage_two_timer >= 42:
+            if pygame.time.get_ticks() - tower_stage_two_timer >= 42000:
                 tower_stage_two = True
 
         #Lava scrolling
@@ -3150,7 +3147,7 @@ def level_three():
             ]
 
         #Death detection
-        if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or bob.rect.bottom < -25:
+        if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or bob.rect.bottom < -25:
             bob.start_death()
 
         #Checkpoints
@@ -3186,7 +3183,7 @@ def level_three():
                     pygame.mixer.music.stop()
                     pygame.mixer.music.play(start=2.9)
                     fireball_timer = 0
-                    #tower_stage_two_timer = pygame.time.get_ticks()
+                    tower_stage_two_timer = pygame.time.get_ticks()
                     fireballs.clear()
                     tower_stage_two = False
             else:
