@@ -458,20 +458,20 @@ new_fps = ""
 
 def open_pause_menu(cursor_pos: tuple[int, int], play_button: pygame.Rect, exit_button: pygame.Rect, settings_button: pygame.Rect, settings_exit_button: pygame.Rect, settings_checkboxes: list[pygame.Rect], settings_entries: list[pygame.Rect], entry_active: list[int]) -> None:
     global settings, game_paused, settings_open
-    if game_paused == True:
-        if play_button.collidepoint(cursor_pos) == True:
+    if game_paused:
+        if play_button.collidepoint(cursor_pos):
             game_paused = False
-        elif exit_button.collidepoint(cursor_pos) == True:
+        elif exit_button.collidepoint(cursor_pos):
             main_menu()
             return
-        elif settings_button.collidepoint(cursor_pos) == True:
+        elif settings_button.collidepoint(cursor_pos):
             settings_open = True
 
-    if settings_open == True:
-        if settings_exit_button.collidepoint(cursor_pos) == True:
+    if settings_open:
+        if settings_exit_button.collidepoint(cursor_pos):
             settings_open = False
         for k in range(len(settings_checkboxes)):
-            if settings_checkboxes[k].collidepoint(cursor_pos) == True:
+            if settings_checkboxes[k].collidepoint(cursor_pos):
                 if k in settings["Checked tickboxes"]:
                     settings["Checked tickboxes"].remove(k)
                 else:
@@ -482,7 +482,7 @@ def open_pause_menu(cursor_pos: tuple[int, int], play_button: pygame.Rect, exit_
                     settings["Death sfx off"] = not settings["Death sfx off"]
                 save_settings(settings)
         for k in range(len(settings_entries)):
-            if settings_entries[k].collidepoint(cursor_pos) == True:
+            if settings_entries[k].collidepoint(cursor_pos):
                 if k in entry_active:
                     entry_active.remove(k)
                 else:
@@ -527,7 +527,7 @@ def pulsing(surface: pygame.Surface) -> pygame.Surface:
 #Raining function
 def raining(dt: float, rain: list[list[int | float]], darkness: pygame.Surface, objects: list[pygame.Rect], transitioning: bool, current_area: str, remainder_time: int, lightning_duration: int, lightning_active: bool, lightning_end_time: int) -> tuple[int, bool, int]:
     global outside
-    if transitioning == False and current_area == OUTSIDE:
+    if not transitioning and current_area == OUTSIDE:
         darkness.set_alpha(150)
     for drop in rain:
         drop[1] += drop[2] * dt
@@ -547,7 +547,7 @@ def raining(dt: float, rain: list[list[int | float]], darkness: pygame.Surface, 
             2
         )
     #Lightning logic
-    if transitioning == False:
+    if not transitioning:
         lightning_timer = pygame.time.get_ticks()
         if lightning_timer - remainder_time >= 10000:
             lightning_strike = random.randint(0, 5)
@@ -558,7 +558,7 @@ def raining(dt: float, rain: list[list[int | float]], darkness: pygame.Surface, 
             outside = lightning_backgrounds[lightning_strike]
             thunder_sfx.play()
             lightning_active = True
-            if current_area not in [BASEMENT, CAVE] and settings["Epilepsy safety"] == False:
+            if current_area not in [BASEMENT, CAVE] and not settings["Epilepsy safety"]:
                 darkness.set_alpha(0)
             lightning_end_time = lightning_timer + lightning_duration
             remainder_time = lightning_timer
@@ -607,7 +607,7 @@ class Inventory:
     def has(self, item: str) -> bool:
         return item in self.items
 def draw_inventory() -> None:
-    if inventory_open == True:
+    if inventory_open:
         screen.blit(inventory_surface, inventory_rect.topleft)
         pygame.draw.rect(screen, (255, 255, 255), inventory_rect, 3)
         screen.blit(inventory_title, inventory_title_rect)
@@ -640,7 +640,7 @@ class Spike:
         self.image_rect = self.surface.get_rect(topleft=(x, y))
         self.mask = pygame.mask.from_surface(self.surface)
 
-        if flipped == True:
+        if flipped:
             self.surface = pygame.transform.flip(self.surface, False, True)
             self.rect.y = 7 + y
 
@@ -792,7 +792,7 @@ class BOB:
         self.death_particles = []
 
     def movement(self, dt: float, key: pygame.key.ScancodeWrapper, collisions: list[pygame.Rect], passable_gameplay: list[pygame.Rect], game_paused: bool, current_area: str) -> None:
-        if game_paused == True or self.dying == True:
+        if game_paused or self.dying:
             return
         
         crouch_request = (
@@ -800,7 +800,7 @@ class BOB:
             and self.on_ground
             and self.velocity_y == 0
         )
-        if crouch_request == True:
+        if crouch_request:
             self.isCrouching = True
         else:
             standing_box = self.rect.copy()
@@ -820,7 +820,7 @@ class BOB:
         self.rect.bottom = old_bottom
         self.y = float(self.rect.y)
 
-        if key[pygame.K_w] == True and self.on_ground == True and self.isCrouching == False :
+        if key[pygame.K_w] and self.on_ground and not self.isCrouching:
             self.velocity_y = -self.jump_speed
             self.on_ground = False
             jump_sfx.play()
@@ -832,7 +832,7 @@ class BOB:
         was_on_ground = self.on_ground
         self.on_ground = False
         for rect in collisions:
-            if self.rect.colliderect(rect) == False:
+            if not self.rect.colliderect(rect):
                 continue
             if self.velocity_y >= 0 and previous.bottom <= rect.top:
                 self.rect.bottom = rect.top
@@ -857,11 +857,11 @@ class BOB:
             self.velocity_y = 0
             self.on_ground = True
 
-        if self.on_ground == True and was_on_ground == False and previous.bottom < self.rect.bottom:
+        if self.on_ground and not was_on_ground and previous.bottom < self.rect.bottom:
             landing_sfx.play()
 
     def draw(self, screen: pygame.Surface) -> None:
-        if self.isCrouching == True:
+        if self.isCrouching:
             self.art = crouching_art
         else:
             self.art = bob_art
@@ -873,7 +873,7 @@ class BOB:
         if self.dying:
             return
         self.death_particles = create_disintegration(bob_art, self.rect.topleft)
-        if settings["Death sfx off"] == True:
+        if settings["Death sfx off"]:
             death_sfx.play()
         self.dying = True
     def update_death(self, dt: float, screen: pygame.Surface) -> None | bool:
@@ -1188,7 +1188,7 @@ def level_one():
             elif event.type == pygame.KEYDOWN:
 
                 #FPS entry
-                if settings_open == True and 0 in entry_active:
+                if settings_open and 0 in entry_active:
                     if event.key == pygame.K_RETURN:
                         try:
                             int(new_fps)
@@ -1216,7 +1216,7 @@ def level_one():
                 if event.key == pygame.K_f:
 
                     #Button interaction
-                    if bob.rect.colliderect(button) == True and clicked == False:
+                    if bob.rect.colliderect(button) and not clicked:
                         for rect in wall0:
                             if rect in gameplay:
                                 gameplay.remove(rect)
@@ -1226,13 +1226,13 @@ def level_one():
                         clicked = True
 
                     #Fireplace interaction
-                    if bob.rect.colliderect(fireplace) == True:
-                        if inventory.has("Lighter") == True and fireplace_state == "Contains Coal":
+                    if bob.rect.colliderect(fireplace):
+                        if inventory.has("Lighter") and fireplace_state == "Contains Coal":
                             current_fireplace_art = fireplace_lit_art
                             fireplace_state = "Lit"
                             previous_fireplace_state = fireplace_state
                             inventory.remove("Lighter")
-                        elif inventory.has("Coal") == True and fireplace_state == "Open":
+                        elif inventory.has("Coal") and fireplace_state == "Open":
                             current_fireplace_art = fireplace_with_coal_art
                             fireplace_state = "Contains Coal"
                             previous_fireplace_state = fireplace_state
@@ -1254,8 +1254,8 @@ def level_one():
                                 fireplace_state = "Open"
 
                     #Stove interaction
-                    if bob.rect.colliderect(stove) == True:
-                        if current_stove_art == stove_open_art and inventory.has("Chicken") == False:
+                    if bob.rect.colliderect(stove):
+                        if current_stove_art == stove_open_art and not inventory.has("Chicken"):
                             chicken_in_oven = False
                         elif current_stove_art == stove_cooking_art and inventory.has("Chicken"):
                             chicken_on_stove = True
@@ -1264,20 +1264,20 @@ def level_one():
                             current_stove_art = stove_open_art if current_stove_art == stove_closed_art else (stove_cooking_art if current_stove_art == stove_open_art else stove_closed_art)
 
                     #Put chicken on the table
-                    if bob.rect.colliderect(place_chicken_rect) == True and chicken_is_cooked == True and inventory.has("Cooked Chicken") == True:
+                    if bob.rect.colliderect(place_chicken_rect) and chicken_is_cooked and inventory.has("Cooked Chicken"):
                         inventory.remove("Cooked Chicken")
                         chicken.topleft = (dining_table.x + 25, dining_table.y - 100)
                         can_eat = True
 
                     #Breaker box interaction
-                    if bob.rect.colliderect(breaker_box) == True and lights_on == False:
+                    if bob.rect.colliderect(breaker_box) and not lights_on:
                         breaker_box_off = breaker_box_on
                         electricity_channel.play(electricity_sfx, -1)
                         lights_on = True
 
                     #Open cupboard
                     for rect in cupboards:
-                        if bob.rect.colliderect(rect) == True:
+                        if bob.rect.colliderect(rect):
                             cupboard_open = True
                             for k in range(len(cupboards)):
                                 cupboards[k].topleft = (600, 100 + 200*k)
@@ -1286,15 +1286,15 @@ def level_one():
 
                     #Talk to Blargh
                     if bob.rect.colliderect(blargh):
-                        if fire_alarm_on == True:
-                            if dialogue_active == False:
+                        if fire_alarm_on:
+                            if not dialogue_active:
                                 dialogue_active = True
                                 dialogue_stage = 1
 
                     if bob.rect.colliderect(tome):
                         tome_opened = not tome_opened
 
-                if dialogue_active == True:
+                if dialogue_active:
                     if dialogue_stage == 1:
                         if event.key == pygame.K_1:
                             dialogue_stage = 2
@@ -1308,8 +1308,8 @@ def level_one():
                 #Go up in elevator
                 elif event.key == pygame.K_UP:
                     if bob.rect.colliderect(elevator):
-                        if lights_on == True:
-                            if elevator_moving == False:
+                        if lights_on:
+                            if not elevator_moving:
                                 if current_area == BASEMENT:
                                     elevator_move_distance = 0
                                     elevator_speed = 180
@@ -1323,8 +1323,8 @@ def level_one():
                 #Go down in elevator
                 elif event.key == pygame.K_DOWN:
                     if bob.rect.colliderect(elevator):
-                        if lights_on == True:
-                            if elevator_moving == False:
+                        if lights_on:
+                            if not elevator_moving:
                                 if current_area == FIRST_FLOOR:
                                     elevator_move_distance = 0
                                     elevator_speed = -180
@@ -1384,19 +1384,19 @@ def level_one():
                     breaker_box.move_ip(0, -600)
 
         #Fire crackling sfx
-        if ((current_fireplace_art == fireplace_lit_art) ^ (current_stove_art == stove_cooking_art)) and fire_crackling_channel.get_busy() == False:
+        if ((current_fireplace_art == fireplace_lit_art) ^ (current_stove_art == stove_cooking_art)) and not fire_crackling_channel.get_busy():
             fire_crackling_channel.play(fire_crackling_sfx, loops=-1)
 
         #Chicken on stove
-        if chicken_on_stove == True and cooking_start is None:
+        if chicken_on_stove and cooking_start is None:
             cooking_start = pygame.time.get_ticks()
-        if cooking_start is not None and chicken_is_cooked == False:
+        if cooking_start is not None and not chicken_is_cooked:
             if pygame.time.get_ticks() - cooking_start >= 60000:
                 chicken_is_cooked = True
                 ready_sfx.play()
 
         #Eating
-        if eating_chicken == True:
+        if eating_chicken:
             nomnomnom_sfx.play()
             eaten = True
             can_eat = False
@@ -1412,19 +1412,19 @@ def level_one():
         bob.movement(dt, key, collisions, passable_gameplay, game_paused, current_area)
 
         #Object interactions
-        if bob.rect.colliderect(camera_change) == True:
+        if bob.rect.colliderect(camera_change):
             camera_locked = True
-        if bob.rect.colliderect(transition_rect) == True:
+        if bob.rect.colliderect(transition_rect):
             transitioning = True
             walking_channel.stop()
-            if creaking_played == False:
+            if not creaking_played:
                 creaking_played = True
                 creaking_channel.play(balcony_creaking_sfx)
-            if creaking_channel.get_busy() == False:
+            if not creaking_channel.get_busy():
                 balcony_falling = True
-            if balcony_fell == True:
+            if balcony_fell:
                 alpha_fade(darkness, darkness.get_alpha(), 255, 240)
-                if isStart_of_fadeSet == False:
+                if not isStart_of_fadeSet:
                     start_of_fade = pygame.time.get_ticks()
                     isStart_of_fadeSet = True
                 if pygame.time.get_ticks() - start_of_fade >= 3000:
@@ -1466,7 +1466,7 @@ def level_one():
                     transitioning = False
                     entrance.clear()
                     balcony.clear()
-        if bob.rect.colliderect(basement_switch) == True and current_area != BASEMENT:
+        if bob.rect.colliderect(basement_switch) and current_area != BASEMENT:
             for rect in house:
                 rect.move_ip(0, -600)
             for rect in cobblestone_floor:
@@ -1476,27 +1476,27 @@ def level_one():
                 rect.move_ip(0, -600)
             breaker_box.move_ip(0, -600)
             current_area = BASEMENT
-        if bob.rect.colliderect(coal) == True and inventory.has("Coal") == False:
+        if bob.rect.colliderect(coal) and not inventory.has("Coal"):
             inventory.add("Coal")
             coal_was_in_inventory = True
-        if bob.rect.colliderect(lighter) == True and inventory.has("Lighter") == False:
+        if bob.rect.colliderect(lighter) and not inventory.has("Lighter"):
             inventory.add("Lighter")
             lighter_was_in_inventory = True
-        if chicken_in_oven == False and bob.rect.colliderect(chicken) == True and inventory.has("Chicken") == False and inventory.has("Cooked Chicken") == False and eaten == False:
-            if chicken_is_cooked == True:
+        if not chicken_in_oven and bob.rect.colliderect(chicken) and not inventory.has("Chicken") and not inventory.has("Cooked Chicken") and not eaten:
+            if chicken_is_cooked:
                 inventory.add("Cooked Chicken")
             else:
                 inventory.add("Chicken")
-        if bob.rect.colliderect(fire_alarm_check) == True and fire_alarm_on == False and fireplace_state == "Lit":
+        if bob.rect.colliderect(fire_alarm_check) and not fire_alarm_on and fireplace_state == "Lit":
             fire_alarm_sfx.play(-1)
             fire_alarm_on = True
-        if bob.rect.colliderect(cobblestone_floor[10]) and pygame.mixer.music.get_busy() == False and tribute_finshed == False:
+        if bob.rect.colliderect(cobblestone_floor[10]) and not pygame.mixer.music.get_busy() and not tribute_finshed:
             pygame.mixer.stop()
             for k in range(pygame.mixer.get_num_channels()):
                 pygame.mixer.Channel(k).set_volume(0)
             pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Pixel Pig.mp3")
             pygame.mixer.music.play()
-        if tribute_finshed == True:
+        if tribute_finshed:
             if pygame.Rect(300, 400, 100, 100) in basement_parkour:
                 basement_parkour.remove(pygame.Rect(300, 400, 100, 100))
             achievements["TechnoBlade never dies"] = True
@@ -1505,13 +1505,13 @@ def level_one():
         #Left-Right movement
         scroll_x = 0
         actual_scroll_x = 0
-        if transitioning == False and game_paused == False and pygame.mixer.music.get_busy() == False:
-            if key[pygame.K_a] == True:
+        if not transitioning and not game_paused and not pygame.mixer.music.get_busy():
+            if key[pygame.K_a]:
                 scroll_x = round(420 * dt)
-            elif key[pygame.K_d] == True:
+            elif key[pygame.K_d]:
                 scroll_x = round(-420 * dt)
             isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
-            if isMoving == True:
+            if isMoving:
                 if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1] - 100:
                     sound_to_play = walking_grass_sfx
                 elif current_area == GROUND_FLOOR or bob.rect.bottom < screen_size[1] - 100:
@@ -1522,29 +1522,29 @@ def level_one():
                     walking_channel.stop()
                     walking_channel.play(sound_to_play, loops=-1)
                     walking_paused = False
-                elif walking_paused == True:
+                elif walking_paused:
                     walking_channel.unpause()
                     walking_paused = False
-                elif walking_channel.get_busy() == False:
+                elif not walking_channel.get_busy():
                     walking_channel.play(sound_to_play, loops=-1)
             else:
-                if walking_paused == False:
+                if not walking_paused:
                     walking_channel.pause()
                     walking_paused = True
-            if scroll_x != 0 or transitioning == True or game_paused == True:
-                if camera_locked == True:
+            if scroll_x != 0 or transitioning or game_paused:
+                if camera_locked :
                     future_hitbox = bob.rect.move(-scroll_x, 0)
                     if not any(future_hitbox.colliderect(rect) for rect in gameplay + balcony + entrance + floor + cobblestone_floor + basement_parkour + [dining_table] + [house_wall_right] + [house_wall_left] + [elevator_floor]):
                         bob.rect.x -= scroll_x
-                    if bob.rect.colliderect(move_left_in_house) == True:
-                        if can_eat == True and eaten == False:
+                    if bob.rect.colliderect(move_left_in_house):
+                        if can_eat and not eaten:
                             eating_chicken = True
                         for rect in house:
                             rect.move_ip(800, 0)
                         for rect in basement:
                             rect.move_ip(800, 0)
-                    elif bob.rect.colliderect(move_right_in_house) == True:
-                        if can_eat == True and eaten == False:
+                    elif bob.rect.colliderect(move_right_in_house):
+                        if can_eat and not eaten:
                             eating_chicken = True
                         for rect in house:
                             rect.move_ip(-800, 0)
@@ -1554,10 +1554,10 @@ def level_one():
                     can_scroll = True
                     for rect in gameplay:
                         future_rect = rect.move(scroll_x, 0)
-                        if bob.rect.colliderect(future_rect) == True:
+                        if bob.rect.colliderect(future_rect):
                             can_scroll = False
                             break
-                    if can_scroll == True:
+                    if can_scroll:
 
                         for rect in gameplay + [button] + passable_gameplay + entrance + balcony + [raining_area] + [door] + [camera_change] + [transition_rect]:
                             rect.move_ip(scroll_x, 0)
@@ -1569,7 +1569,7 @@ def level_one():
                         actual_scroll_x = scroll_x
 
         #Falling baclony logic
-        if balcony_falling == True:
+        if balcony_falling:
             fall_speed = 180
             move_y = round(min(fall_speed * dt, 200 - balcony_fall_distance))
             for rect in balcony:
@@ -1582,7 +1582,7 @@ def level_one():
 
         #Draw background(s)
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
-        if isRaining == True:
+        if isRaining:
             remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay + passable_gameplay + balcony, transitioning, current_area, remainder_time, lightning_duration, lightning_active, lightning_end_time)
         if current_area == GROUND_FLOOR or current_area == FIRST_FLOOR:
             screen.blit(creepy_house, (0, 0))
@@ -1606,15 +1606,15 @@ def level_one():
             screen.blit(door_art, door.topleft)
 
         #Activate raining
-        if bob.rect.colliderect(raining_area) == True and isRaining == False:
-            if raining_channel.get_busy() == False:
+        if bob.rect.colliderect(raining_area) and not isRaining:
+            if not raining_channel.get_busy():
                 raining_channel.play(raining_sfx, loops=-1)
             outside = stormy_outside
             isRaining = True
 
         #Drawing house art and doing other housey things
         if current_area == GROUND_FLOOR:
-            if has_bob_moved_after_transition == False:
+            if not has_bob_moved_after_transition:
                 bob.rect.move_ip(-600, 0)
                 has_bob_moved_after_transition = True
             screen.blit(current_fireplace_art, fireplace.topleft)
@@ -1628,20 +1628,20 @@ def level_one():
             for rect in fireplace_chimney:
                 screen.blit(fireplace_chimney_art, rect.topleft)
             for rect in cupboards:
-                if cupboard_open == False:
+                if not cupboard_open:
                     screen.blit(cupboard_closed_art, rect.topleft)
                 else:
                     screen.blit(cupboard_open_art, rect.topleft)
-            if cupboard_open == True:
-                if inventory.has("Coal") == False and coal_was_in_inventory == False:
+            if cupboard_open:
+                if not inventory.has("Coal") and not coal_was_in_inventory:
                     screen.blit(coal_art, coal.topleft)
-                if inventory.has("Lighter") == False and lighter_was_in_inventory == False:
+                if not inventory.has("Lighter") and not lighter_was_in_inventory:
                     screen.blit(lighter_art, lighter.topleft)
-            if chicken_in_oven == False and eaten == False:
-                if inventory.has("Chicken") == False and inventory.has("Cooked Chicken") == False:
-                    if chicken_is_cooked == True:
+            if not chicken_in_oven and not eaten:
+                if not inventory.has("Chicken") and not inventory.has("Cooked Chicken"):
+                    if chicken_is_cooked:
                         screen.blit(cooked_chicken_art, chicken.topleft)
-                    elif chicken_on_stove == True:
+                    elif chicken_on_stove:
                         screen.blit(raw_chicken_art, chicken.topleft)
                     else:
                         screen.blit(raw_chicken_on_tray_art, chicken.topleft)
@@ -1651,7 +1651,7 @@ def level_one():
         if current_area == FIRST_FLOOR:
             for k in range(len(beds)):
                 if k == 0:
-                    if fire_alarm_on == False:
+                    if not fire_alarm_on:
                         screen.blit(blarghs_bed, beds[k].topleft)
                     else:
                         screen.blit(bed_art, beds[k].topleft)
@@ -1675,16 +1675,16 @@ def level_one():
                 light_bulb.topleft = (375, 0)
             else:
                 light_bulb.topleft = (375, 100)
-            if lights_on == True:
+            if lights_on:
                 screen.blit(light_bulb_on, light_bulb.topleft)
             else:
                 screen.blit(light_bulb_off, light_bulb.topleft)
 
-        if ((current_area == GROUND_FLOOR or current_area == FIRST_FLOOR) and lights_on) == True or current_area == BASEMENT:
+        if ((current_area == GROUND_FLOOR or current_area == FIRST_FLOOR) and lights_on) or current_area == BASEMENT:
             screen.blit(elevator_art, elevator.topleft)
 
         #Dialogue box
-        if dialogue_active == True:
+        if dialogue_active:
             pygame.draw.rect(screen, (20, 20, 20), blargh_dialogue_rect)
             pygame.draw.rect(screen, (255, 255, 255), blargh_dialogue_rect, 3)
             screen.blit(blargh_dialogue, (175, 370))
@@ -1695,12 +1695,12 @@ def level_one():
         bob.draw(screen)
 
         #Darkness overlay
-        if lights_on == False or completed == True:
+        if not lights_on or completed:
             screen.blit(darkness, (0,0))
 
         #Ghosts
         if current_area != BASEMENT:
-            if lights_on == False:
+            if not lights_on:
                 if darkness.get_alpha() != 0:
                     for rect in ghosts:
                         screen.blit(ghost_art, rect.topleft)
@@ -1708,7 +1708,7 @@ def level_one():
                         screen.blit(other_ghost_art, rect.topleft)
 
         #The tome
-        if tome_opened == True:
+        if tome_opened:
             pygame.draw.rect(screen, (20, 20, 20), tome_content_rect)
             pygame.draw.rect(screen, (255, 255, 255), tome_content_rect, 3)
             for k in range(len(tome_content)):
@@ -1716,7 +1716,7 @@ def level_one():
 
         draw_inventory()
 
-        if game_paused == True:
+        if game_paused:
             screen.blit(pause_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), pause_menu_outline, 3)
             screen.blit(pause_menu_title, pause_menu_title_rect)
@@ -1724,7 +1724,7 @@ def level_one():
             screen.blit(exit_button_art, exit_button.topleft)
             screen.blit(settings_button_art, settings_button.topleft)
 
-        if settings_open == True:
+        if settings_open:
             screen.blit(settings_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), settings_menu_outline, 3)
             screen.blit(settings_menu_title, settings_menu_title_rect)
@@ -1749,13 +1749,13 @@ def level_one():
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
 
         #Escape
-        if completed == True:
+        if completed:
             levels_unlocked["Chapter 2"] = True
             unlock_level(levels_unlocked)
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
             screen.blit(level_complete, level_complete_rect)
             pygame.mixer.stop()
-            if time_since_completed_checked == False:
+            if not time_since_completed_checked:
                 time_since_completed = pygame.time.get_ticks()
                 time_since_completed_checked = True
             if pygame.time.get_ticks() - time_since_completed >= 3000:
@@ -1766,7 +1766,7 @@ def level_one():
                 return
 
         #Tribute
-        if pygame.mixer.music.get_busy() == True and tribute_finshed == False:
+        if pygame.mixer.music.get_busy() and not tribute_finshed:
 
             #Technoblade
             screen.blit(technoblade_one, (100, 100))
@@ -2103,7 +2103,7 @@ def level_two():
     start_y = y
 
     #Main loop
-    while running == True:
+    while running:
 
         #Timing
         dt_ms = clock.tick(settings["FPS"])
@@ -2161,10 +2161,10 @@ def level_two():
 
                     #If an item is placed
                     if cave_blocks_wall[0].left - bob.rect.right <= 150:
-                        if inventory.has("Dynamite") == True:
+                        if inventory.has("Dynamite"):
                             dynamite.topleft = dynamite_outline.topleft
                             inventory.remove("Dynamite")
-                        elif inventory.has("Flint and steel") == True and dynamite.topleft == dynamite_outline.topleft:
+                        elif inventory.has("Flint and steel") and dynamite.topleft == dynamite_outline.topleft:
                             hiss_sfx.play()
                             explosion_time = pygame.time.get_ticks() + hiss_sfx.get_length() * 1000
                             inventory.remove("Flint and steel")
@@ -2173,12 +2173,12 @@ def level_two():
         key = pygame.key.get_pressed()
         collisions = []
         collisions.extend(gameplay + cave_floor + cave_ceiling + cave_blocks + cave_blocks_wall)
-        if cave_front_has_hitox == True:
+        if cave_front_has_hitox:
             collisions.extend(cave_front)
-        if bob.dying == False:
+        if not bob.dying:
             bob.movement(dt, key, collisions, passable_gameplay, game_paused, current_area)
 
-        if easter_egg_bob_moving == True:
+        if easter_egg_bob_moving:
             current_time = pygame.time.get_ticks() / 1000
             t = min((current_time - start_time) / duration, 1)
             x = start_x + (target_x - start_x) * t
@@ -2192,14 +2192,14 @@ def level_two():
         #Movement
         scroll_x = 0
         actual_scroll_x = 0
-        if falling_locked == False and easter_egg_one_on == False and bob.dying == False:
-            if transitioning == False and game_paused == False and doom_is_impending == False and ending_level == False:
-                if key[pygame.K_a] == True:
+        if not falling_locked and not easter_egg_one_on and not bob.dying:
+            if not transitioning and not game_paused and not doom_is_impending and not ending_level:
+                if key[pygame.K_a]:
                     scroll_x = round(420 * dt)
-                if key[pygame.K_d] == True:
+                if key[pygame.K_d]:
                     scroll_x = round(-420 * dt)
                 isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
-                if isMoving == True:
+                if isMoving:
                     if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
                         sound_to_play = walking_grass_sfx
                     elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
@@ -2210,28 +2210,28 @@ def level_two():
                         walking_channel.stop()
                         walking_channel.play(sound_to_play, loops=-1)
                         walking_paused = False
-                    elif walking_paused == True:
+                    elif walking_paused:
                         walking_channel.unpause()
                         walking_paused = False
-                    elif walking_channel.get_busy() == False:
+                    elif not walking_channel.get_busy():
                         walking_channel.play(sound_to_play, loops=-1)
                 else:
-                    if walking_paused == False:
+                    if not walking_paused:
                         walking_channel.pause()
                         walking_paused = True
                 if scroll_x != 0:
-                    if camera_locked == True:
+                    if camera_locked:
                         future_hitbox = bob.rect.move(-scroll_x, 0)
                         if not any(future_hitbox.colliderect(rect) for rect in collisions):
                             bob.rect.x -= scroll_x
                     else:
                         can_scroll = True
-                        for rect in gameplay + cave_blocks + (cave_front if cave_front_has_hitox == True else []):
+                        for rect in gameplay + cave_blocks + (cave_front if cave_front_has_hitox else []):
                             future_rect = rect.move(scroll_x, 0)
-                            if bob.rect.colliderect(future_rect) == True:
+                            if bob.rect.colliderect(future_rect):
                                 can_scroll = False
                                 break
-                        if can_scroll == True:
+                        if can_scroll:
                             for rect in world_objects:
                                 rect.move_ip(scroll_x, 0)
                             miner_vector.x += scroll_x
@@ -2245,36 +2245,36 @@ def level_two():
         else:
             cave_front_art.set_alpha(255)
             cave_front_extra_art.set_alpha(255)
-        if bob.rect.colliderect(transition_rect) == True and transitioning_into_cave == False:
+        if bob.rect.colliderect(transition_rect) and not transitioning_into_cave:
             transitioning_into_cave = True
             current_area = CAVE
             current_sub_area = CAVE_TOP
-        if bob.rect.colliderect(area_change_rect) == True and not any(bob.rect.colliderect(rect) for rect in cave_front):
+        if bob.rect.colliderect(area_change_rect) and not any(bob.rect.colliderect(rect) for rect in cave_front):
             cave_front_has_hitox = True
-        if bob.rect.colliderect(camera_lock) == True and current_sub_area == CAVE_TOP:
+        if bob.rect.colliderect(camera_lock) and current_sub_area == CAVE_TOP:
             camera_locked = True
         if bob.rect.colliderect(falling_lock_rect):
-            if falling_locked == False:
+            if not falling_locked:
                 falling_locked = True
                 falling_phase = 0
                 wait_time = pygame.time.get_ticks()
-        if bob.rect.colliderect(chase_transition_rect) == True and is_being_chased == False and chase_over == False:
+        if bob.rect.colliderect(chase_transition_rect) and not is_being_chased and not chase_over:
             transitioning = True
-        if bob.rect.colliderect(employment) == True and is_being_chased == True and end_chase == False:
+        if bob.rect.colliderect(employment) and is_being_chased and not end_chase:
             end_chase = True
             chase_ended = pygame.time.get_ticks()
-        if chase_over == True:
-            if bob.rect.colliderect(dynamite) == True and inventory.has("Dynamite") == False:
+        if chase_over:
+            if bob.rect.colliderect(dynamite) and not inventory.has("Dynamite"):
                 inventory.add("Dynamite")
-            if bob.rect.colliderect(flint_and_steel) == True and inventory.has("Flint and steel") == False:
+            if bob.rect.colliderect(flint_and_steel) and not inventory.has("Flint and steel"):
                 inventory.add("Flint and steel")
-        if bob.rect.colliderect(checkpoint_rect) == True:
+        if bob.rect.colliderect(checkpoint_rect):
             checkpoint = {
                 "bob_pos": bob.rect.topleft,
                 "world_positions": [rect.topleft for rect in world_objects],
                 "cave_background_x": cave_background_x
             }
-        if bob.rect.colliderect(end_level_rect) == True and level_done == False:
+        if bob.rect.colliderect(end_level_rect) and not level_done:
             level_done = True
             ending_level = True
             move_pumpking = pygame.time.get_ticks()
@@ -2282,7 +2282,7 @@ def level_two():
             time_since_complete = pygame.time.get_ticks()
 
         # Falling transition
-        if falling_locked == True:
+        if falling_locked:
 
             if falling_phase == 0:
                 if pygame.time.get_ticks() - wait_time >= 3000:
@@ -2322,9 +2322,9 @@ def level_two():
                     }
 
         #Chase transition
-        if transitioning == True:
+        if transitioning:
             
-            if pygame.mixer.music.get_busy() == False:
+            if not pygame.mixer.music.get_busy():
                 pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Chase music.mp3")
                 pygame.mixer.music.play(-1)
 
@@ -2365,15 +2365,15 @@ def level_two():
                 transitioning = False
 
         #End chase
-        if end_chase == True:
-            if miner.colliderect(employment) == True and miner_dead == False:
+        if end_chase:
+            if miner.colliderect(employment) and not miner_dead:
                 miner_particles = create_disintegration(miner_art, miner.topleft)
                 miner_dead = True
-            if other_miner.colliderect(employment) and other_miner_dead == False:
+            if other_miner.colliderect(employment) and not other_miner_dead:
                 other_miner_particles = create_disintegration(other_miner_art, other_miner.topleft)
                 other_miner_dead = True
 
-        if miner_dead == True and other_miner_dead == True and is_being_chased == True:
+        if miner_dead and other_miner_dead and is_being_chased:
             is_being_chased = False
             darkness.fill((0, 0, 0))
             pygame.mixer.music.stop()
@@ -2391,7 +2391,7 @@ def level_two():
                 explosion_sfx.play()
                 exploding = True
                 explosion_time = None
-        if exploding == True:
+        if exploding:
             for rect in cave_blocks_wall:
                 debris_particles.extend(
                     create_debris(cave_block_wall_art, rect.topleft)
@@ -2412,7 +2412,7 @@ def level_two():
 
         #Easter eggs
         if current_area == CAVE and current_sub_area == CAVE_TOP:
-            if easter_egg_one_finished == False and easter_egg_one_on == False:
+            if not easter_egg_one_finished and not easter_egg_one_on:
                 if scroll_x == 0:
                     if easter_egg_one_timer is None:
                         easter_egg_one_timer = pygame.time.get_ticks()
@@ -2420,7 +2420,7 @@ def level_two():
                         easter_egg_one_on = True
                 else:
                     easter_egg_one_timer = None
-            if easter_egg_one_on == True and easter_egg_one_finished == False and easter_egg_one_timer is not None and pygame.time.get_ticks() - easter_egg_one_timer >= 10000:
+            if easter_egg_one_on and not easter_egg_one_finished and easter_egg_one_timer is not None and pygame.time.get_ticks() - easter_egg_one_timer >= 10000:
                 easter_egg_one_sfx.play()
                 easter_egg_one.move_ip(-150 * dt, 0)
                 if easter_egg_one.left <= -100:
@@ -2438,32 +2438,32 @@ def level_two():
                     unlock_achievement(achievements)
 
         #Death detection
-        if (any(bob.rect.colliderect(spike.rect) == True for spike in spikes) or (bob.rect.colliderect(miner) == True and miner_dead == False) or (bob.rect.colliderect(other_miner) == True and other_miner_dead == False)):
-            if bob.dying == False:
+        if (any(bob.rect.colliderect(spike.rect) for spike in spikes) or (bob.rect.colliderect(miner) and not miner_dead) or (bob.rect.colliderect(other_miner) and not other_miner_dead)):
+            if not bob.dying:
                 bob.start_death()
-                if is_being_chased == True and end_chase == False:
+                if is_being_chased and not end_chase:
                     death_pause_started = pygame.time.get_ticks()
 
         #Drawing screen
         outside_background_x = scroll_background(outside, outside_background_x, actual_scroll_x)
-        if transitioning_into_cave == True:
+        if transitioning_into_cave:
             cave_background_x = scroll_background(cave_bg, cave_background_x, actual_scroll_x)
 
         #Drawing BOB
-        if bob.dying == False:
+        if not bob.dying:
             bob.draw(screen)
         else:
             bob.update_death(dt, screen)
 
         #Respawn
-        if bob.dying == True and not bob.death_particles:
+        if bob.dying and not bob.death_particles:
             if checkpoint is not None:
                 if death_pause_started is not None:
                     paused_duration = pygame.time.get_ticks() - death_pause_started
-                    if end_chase == False:
+                    if not end_chase:
                         chase_timer += paused_duration
                     death_pause_started = None
-                if pygame.mixer.music.get_busy() == True:
+                if pygame.mixer.music.get_busy():
                     pygame.mixer.music.play(start=4.5)
                 bob.respawn(checkpoint["bob_pos"])
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
@@ -2490,7 +2490,7 @@ def level_two():
             screen.blit(cave_block_art, rect.topleft)
         for rect in cave_ceiling_blocks:
             screen.blit(upside_down_cave_block_art, rect.topleft)
-        if miner_dead == True:
+        if miner_dead:
             for particle in miner_particles:
                 particle.update(dt)
                 particle.draw(screen)
@@ -2500,7 +2500,7 @@ def level_two():
             ]
         else:
             screen.blit(miner_art, miner.topleft)
-        if other_miner_dead == True:
+        if other_miner_dead:
             for particle in other_miner_particles:
                 particle.update(dt)
                 particle.draw(screen)
@@ -2510,7 +2510,7 @@ def level_two():
             ]
         else:
             screen.blit(other_miner_art, other_miner.topleft)
-        if debris_particles or exploded == True:
+        if debris_particles or exploded:
             for particle in debris_particles:
                 particle.update(dt)
                 particle.draw(screen)
@@ -2521,10 +2521,10 @@ def level_two():
         else:
             for rect in cave_blocks_wall:
                 screen.blit(cave_block_wall_art, rect.topleft)
-        if current_sub_area == CAVE_BOTTOM and transition_stage == 0 and is_being_chased == False:
+        if current_sub_area == CAVE_BOTTOM and transition_stage == 0 and not is_being_chased:
             miner_direction = bobbing(miner, 390, 290, 300, miner_direction)
             other_miner_direction = bobbing(other_miner, 390, 290, 300, other_miner_direction)
-        if in_shock == True:
+        if in_shock:
             screen.blit(exclamation_mark_art, exclamation_mark.topleft)
         for rect in gameplay:
             if rect.width == 50:
@@ -2538,15 +2538,15 @@ def level_two():
                 screen.blit(pressed_button_art, rect.topleft)
             elif rect in not_pressed:
                 screen.blit(not_pressed_button_art, rect.topleft)
-        if chase_over == True:
-            if inventory.has("Flint and steel") == False:
+        if chase_over:
+            if not inventory.has("Flint and steel"):
                 screen.blit(flint_and_steel_art, flint_and_steel.topleft)
             if dynamite in world_objects and dynamite_outline in world_objects:
-                if inventory.has("Dynamite") == False:
+                if not inventory.has("Dynamite"):
                     screen.blit(dynamite_art, dynamite.topleft)
                 screen.blit(dynamite_outline_art, dynamite_outline.topleft)
         for spike in spikes:
-            if spike.flipped == True:
+            if spike.flipped:
                 screen.blit(pygame.transform.flip(spike_art, False, True), spike.image_rect.topleft)
             else:
                 screen.blit(spike_art, spike.image_rect.topleft)
@@ -2555,7 +2555,7 @@ def level_two():
         #Drawing rain
         if current_area == OUTSIDE:
             remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay + passable_gameplay + cave_front, transitioning, OUTSIDE, remainder_time, lightning_duration, lightning_active, lightning_end_time)
-        if raining_channel.get_busy() == False:
+        if not raining_channel.get_busy():
             raining_channel.play(raining_sfx, loops=-1)
 
         #Drawing darkness
@@ -2563,16 +2563,16 @@ def level_two():
 
         screen.blit(other_ghost_art, easter_egg_one.topleft)
 
-        if is_being_chased == True:
+        if is_being_chased:
             target = pygame.Vector2(bob.rect.center)
-            if miner_dead == False:
+            if not miner_dead:
                 miner_vector = miner_vector.move_towards(target, 300 * dt)
                 miner.topleft = round(miner_vector.x), round(miner_vector.y)
-            if other_miner_dead == False:
+            if not other_miner_dead:
                 other_miner_vector = other_miner_vector.move_towards(target, 300 * dt)
                 other_miner.topleft = round(other_miner_vector.x), round(other_miner_vector.y)
 
-            if end_chase == True and chase_ended is not None:
+            if end_chase and chase_ended is not None:
                 screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - chase_ended >= 15000:
                     achievements["I wanna run away..."] = True
@@ -2588,7 +2588,7 @@ def level_two():
         draw_inventory()
 
         #Drawing pause menu
-        if game_paused == True:
+        if game_paused:
             screen.blit(pause_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), pause_menu_outline, 3)
             screen.blit(pause_menu_title, pause_menu_title_rect)
@@ -2597,7 +2597,7 @@ def level_two():
             screen.blit(settings_button_art, settings_button.topleft)
 
         #Drawing settigns menu
-        if settings_open == True:
+        if settings_open:
             screen.blit(settings_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), settings_menu_outline, 3)
             screen.blit(settings_menu_title, settings_menu_title_rect)
@@ -2621,7 +2621,7 @@ def level_two():
             new_fps_text = small_menu_font.render(new_fps, False, (255, 255, 255))
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
 
-        if level_done == True:
+        if level_done:
             pygame.mixer.music.stop()
             pygame.mixer.Channel.stop(walking_channel)
             pygame.mixer.Channel.stop(raining_channel)
@@ -2723,171 +2723,179 @@ def level_three():
         for k in range(8)
     ]
     tower_base = [
-        pygame.Rect(100*k + 4030, 6700, 100, 100)
+        pygame.Rect(100*k + 4030, 7700, 100, 100)
         for k in range(8)
     ]
     lava = [
-        pygame.Rect(100*k + 4030, 6900, 100, 100)
+        pygame.Rect(100*k + 4030, 7900, 100, 100)
         for k in range(8)
     ]
     tower_gameplay = [
-        pygame.Rect(4030, 6500, 100, 100),
-        pygame.Rect(4130, 6500, 100, 100),
-        pygame.Rect(4230, 6500, 100, 100),
-        pygame.Rect(4330, 6500, 100, 100),
-        pygame.Rect(4430, 6500, 100, 100),
-        pygame.Rect(4530, 6500, 100, 100),
-        pygame.Rect(4030, 6400, 100, 100),
-        pygame.Rect(4130, 6400, 100, 100),
-        pygame.Rect(4230, 6400, 100, 100),
-        pygame.Rect(4330, 6400, 100, 100),
-        pygame.Rect(4430, 6400, 100, 100),
-        pygame.Rect(4030, 6300, 100, 100),
-        pygame.Rect(4130, 6300, 100, 100),
-        pygame.Rect(4230, 6300, 100, 100),
-        pygame.Rect(4330, 6300, 100, 100),
-        pygame.Rect(4730, 6300, 100, 100),
-        pygame.Rect(4530, 6100, 50, 50),
-        pygame.Rect(4580, 6100, 50, 50),
-        pygame.Rect(4130, 6100, 100, 100),
-        pygame.Rect(4030, 6200, 100, 100),
-        pygame.Rect(4430, 5850, 50, 50),
-        pygame.Rect(4680, 5750, 50, 50),
-        pygame.Rect(4730, 5850, 100, 100),
-        pygame.Rect(4430, 5350, 100, 100),
-        pygame.Rect(4330, 5350, 100, 100),
-        pygame.Rect(4230, 5350, 100, 100),
-        pygame.Rect(4230, 5000, 100, 100),
-        pygame.Rect(4330, 5000, 100, 100),
-        pygame.Rect(4430, 5000, 100, 100),
-        pygame.Rect(4230, 4800, 50, 50),
-        pygame.Rect(4280, 4800, 50, 50),
-        pygame.Rect(4330, 4800, 100, 100),
-        pygame.Rect(4430, 4800, 50, 50),
-        pygame.Rect(4480, 4800, 50, 50),
-        pygame.Rect(4580, 5000, 50, 50),
-        pygame.Rect(4630, 4900, 50, 50),
-        pygame.Rect(4680, 4800, 50, 50),
-        pygame.Rect(4730, 4700, 50, 50),
-        pygame.Rect(4780, 4600, 50, 50),
-        pygame.Rect(4430, 4600, 50, 50),
-        pygame.Rect(4030, 4600, 100, 100),
-        pygame.Rect(4530, 3900, 100, 100),
-        pygame.Rect(4230, 3900, 100, 100),
-        pygame.Rect(4230, 3600, 100, 100),
-        pygame.Rect(4530, 3600, 100, 100),
-        pygame.Rect(4430, 3300, 50, 50),
-        pygame.Rect(4330, 3300, 100, 100),
-        pygame.Rect(4230, 3300, 100, 100),
+        pygame.Rect(4030, 7500, 100, 100),
+        pygame.Rect(4130, 7500, 100, 100),
+        pygame.Rect(4230, 7500, 100, 100),
+        pygame.Rect(4330, 7500, 100, 100),
+        pygame.Rect(4430, 7500, 100, 100),
+        pygame.Rect(4530, 7500, 100, 100),
+        pygame.Rect(4030, 7400, 100, 100),
+        pygame.Rect(4130, 7400, 100, 100),
+        pygame.Rect(4230, 7400, 100, 100),
+        pygame.Rect(4330, 7400, 100, 100),
+        pygame.Rect(4430, 7400, 100, 100),
+        pygame.Rect(4030, 7300, 100, 100),
+        pygame.Rect(4130, 7300, 100, 100),
+        pygame.Rect(4230, 7300, 100, 100),
+        pygame.Rect(4330, 7300, 100, 100),
+        pygame.Rect(4730, 7300, 100, 100),
+        pygame.Rect(4530, 7100, 50, 50),
+        pygame.Rect(4580, 7100, 50, 50),
+        pygame.Rect(4130, 7100, 100, 100),
+        pygame.Rect(4030, 7200, 100, 100),
+        pygame.Rect(4430, 6850, 50, 50),
+        pygame.Rect(4680, 6750, 50, 50),
+        pygame.Rect(4730, 6850, 100, 100),
+        pygame.Rect(4430, 6350, 100, 100),
+        pygame.Rect(4330, 6350, 100, 100),
+        pygame.Rect(4230, 6350, 100, 100),
+        pygame.Rect(4230, 6000, 100, 100),
+        pygame.Rect(4330, 6000, 100, 100),
+        pygame.Rect(4430, 6000, 100, 100),
+        pygame.Rect(4230, 5800, 50, 50),
+        pygame.Rect(4280, 5800, 50, 50),
+        pygame.Rect(4330, 5800, 100, 100),
+        pygame.Rect(4430, 5800, 50, 50),
+        pygame.Rect(4480, 5800, 50, 50),
+        pygame.Rect(4580, 6000, 50, 50),
+        pygame.Rect(4630, 5900, 50, 50),
+        pygame.Rect(4680, 5800, 50, 50),
+        pygame.Rect(4730, 5700, 50, 50),
+        pygame.Rect(4780, 5600, 50, 50),
+        pygame.Rect(4430, 5600, 50, 50),
+        pygame.Rect(4030, 5600, 100, 100),
+        pygame.Rect(4530, 4900, 100, 100),
+        pygame.Rect(4230, 4900, 100, 100),
+        pygame.Rect(4230, 4600, 100, 100),
+        pygame.Rect(4530, 4600, 100, 100),
+        pygame.Rect(4430, 4300, 50, 50),
+        pygame.Rect(4330, 4300, 100, 100),
+        pygame.Rect(4230, 4300, 100, 100),
+        pygame.Rect(4130, 4300, 100, 100),
+        pygame.Rect(4030, 4300, 100, 100),
+        pygame.Rect(4030, 3700, 100, 100),
+        pygame.Rect(4330, 4000, 100, 100),
+        pygame.Rect(4630, 3900, 100, 100),
+        pygame.Rect(4430, 3500, 100, 100),
+        pygame.Rect(4630, 3500, 100, 100),
         pygame.Rect(4130, 3300, 100, 100),
-        pygame.Rect(4030, 3300, 100, 100),
-        pygame.Rect(4030, 2700, 100, 100),
-        pygame.Rect(4330, 3000, 100, 100),
-        pygame.Rect(4630, 2900, 100, 100),
-        pygame.Rect(4430, 2500, 100, 100),
-        pygame.Rect(4630, 2500, 100, 100),
-        pygame.Rect(4130, 2300, 100, 100),
-        pygame.Rect(4430, 2000, 50, 50),
-        pygame.Rect(4780, 1950, 50, 50),
+        pygame.Rect(4430, 3000, 50, 50),
+        pygame.Rect(4780, 2950, 50, 50),
+        *[pygame.Rect(100*i + 4030, 100*j + 1300, 100, 100) for i in range(8) for j in range(6) if (0 in [i, j] or i == 7) and i not in [3, 4]],
+        pygame.Rect(4130, 1400, 100, 100),
+        pygame.Rect(4630, 1400, 100, 100)
     ]
     tower_fake_gameplay = [
-        pygame.Rect(4230, 4900, 100, 100),
-        pygame.Rect(4430, 4900, 100, 100),
-        pygame.Rect(4530, 2500, 100, 100)
+        pygame.Rect(4230, 5900, 100, 100),
+        pygame.Rect(4430, 5900, 100, 100),
+        pygame.Rect(4530, 3500, 100, 100),
+        pygame.Rect(4330, 1000, 100, 100),
+        pygame.Rect(4430, 1000, 100, 100)
     ]
     tower_passable_gameplay = [
-        pygame.Rect(4630, 6580, 100, 20),
-        pygame.Rect(4730, 6200, 100, 20),
-        pygame.Rect(4230, 6180, 100, 20),
-        pygame.Rect(4130, 6000, 100, 20),
-        pygame.Rect(4130, 5900, 100, 20),
-        pygame.Rect(4030, 5350, 100, 20),
-        pygame.Rect(4030, 5250, 100, 20),
-        pygame.Rect(4030, 5150, 100, 20),
-        pygame.Rect(4030, 5050, 100, 20),
-        pygame.Rect(4030, 4950, 100, 20),
-        pygame.Rect(4030, 4850, 100, 20),
-        pygame.Rect(4030, 4500, 100, 20),
-        pygame.Rect(4030, 4400, 100, 20),
-        pygame.Rect(4030, 4300, 100, 20),
-        pygame.Rect(4630, 4200, 100, 20),
-        pygame.Rect(4630, 4100, 100, 20),
-        pygame.Rect(4630, 4000, 100, 20),
-        pygame.Rect(4630, 3900, 100, 20),
-        pygame.Rect(4130, 3900, 100, 20),
-        pygame.Rect(4030, 3800, 100, 20),
-        pygame.Rect(4130, 3700, 100, 20),
-        pygame.Rect(4730, 3500, 100, 20),
+        pygame.Rect(4630, 7580, 100, 20),
+        pygame.Rect(4730, 7200, 100, 20),
+        pygame.Rect(4230, 7180, 100, 20),
+        pygame.Rect(4130, 7000, 100, 20),
+        pygame.Rect(4130, 6900, 100, 20),
+        pygame.Rect(4030, 6350, 100, 20),
+        pygame.Rect(4030, 6250, 100, 20),
+        pygame.Rect(4030, 6150, 100, 20),
+        pygame.Rect(4030, 6050, 100, 20),
+        pygame.Rect(4030, 5950, 100, 20),
+        pygame.Rect(4030, 5850, 100, 20),
+        pygame.Rect(4030, 5500, 100, 20),
+        pygame.Rect(4030, 5400, 100, 20),
+        pygame.Rect(4030, 5300, 100, 20),
+        pygame.Rect(4630, 5200, 100, 20),
+        pygame.Rect(4630, 5100, 100, 20),
+        pygame.Rect(4630, 5000, 100, 20),
+        pygame.Rect(4630, 4900, 100, 20),
+        pygame.Rect(4130, 4900, 100, 20),
+        pygame.Rect(4030, 4800, 100, 20),
+        pygame.Rect(4130, 4700, 100, 20),
+        pygame.Rect(4730, 4500, 100, 20),
+        pygame.Rect(4730, 4400, 100, 20),
+        pygame.Rect(4730, 4300, 100, 20),
+        pygame.Rect(4030, 4200, 100, 20),
+        pygame.Rect(4030, 4100, 100, 20),
+        pygame.Rect(4030, 4000, 100, 20),
+        pygame.Rect(4330, 3800, 100, 20),
+        pygame.Rect(4130, 3780, 100, 20),
+        pygame.Rect(4330, 3600, 100, 20),
+        pygame.Rect(4330, 3500, 100, 20),
         pygame.Rect(4730, 3400, 100, 20),
         pygame.Rect(4730, 3300, 100, 20),
+        pygame.Rect(4530, 3300, 100, 20),
         pygame.Rect(4030, 3200, 100, 20),
-        pygame.Rect(4030, 3100, 100, 20),
-        pygame.Rect(4030, 3000, 100, 20),
-        pygame.Rect(4330, 2800, 100, 20),
-        pygame.Rect(4130, 2780, 100, 20),
-        pygame.Rect(4330, 2600, 100, 20),
-        pygame.Rect(4330, 2500, 100, 20),
-        pygame.Rect(4730, 2400, 100, 20),
-        pygame.Rect(4730, 2300, 100, 20),
-        pygame.Rect(4530, 2300, 100, 20),
-        pygame.Rect(4030, 2200, 100, 20),
-        pygame.Rect(4130, 2100, 100, 20),
-        pygame.Rect(4730, 1850, 100, 20),
-        pygame.Rect(4730, 1750, 100, 20),
-        pygame.Rect(4730, 1650, 100, 20)
+        pygame.Rect(4130, 3100, 100, 20),
+        pygame.Rect(4730, 2850, 100, 20),
+        pygame.Rect(4730, 2750, 100, 20),
+        pygame.Rect(4730, 2650, 100, 20),
+        pygame.Rect(4330, 2000, 100, 20),
+        pygame.Rect(4430, 2000, 100, 20),
+        pygame.Rect(4330, 1900, 100, 20),
+        pygame.Rect(4430, 1900, 100, 20),
+        *[pygame.Rect(100*k + 4130, 1800, 100, 20) for k in range(6)]
     ]
     tower_spikes = [
-        Spike(4330, 6200, False),
-        Spike(4030, 6100, False),
-        Spike(4730, 5750, False),
-        Spike(4430, 5100, True),
-        Spike(4330, 5250, False),
-        Spike(4230, 4700, False),
-        Spike(4330, 4700, False),
-        Spike(4430, 4700, False),
-        Spike(4130, 4200, False),
+        Spike(4330, 7200, False),
+        Spike(4030, 7100, False),
+        Spike(4730, 6750, False),
+        Spike(4430, 6100, True),
+        Spike(4330, 6250, False),
+        Spike(4230, 5700, False),
+        Spike(4330, 5700, False),
+        Spike(4430, 5700, False),
+        Spike(4130, 5200, False),
+        Spike(4330, 5200, False),
+        Spike(4530, 5200, False),
+        Spike(4730, 5200, False),
+        Spike(4530, 4700, True),
+        Spike(4230, 4700, True),
         Spike(4330, 4200, False),
-        Spike(4530, 4200, False),
-        Spike(4730, 4200, False),
-        Spike(4530, 3700, True),
-        Spike(4230, 3700, True),
-        Spike(4330, 3200, False),
-        Spike(4030, 2800, True)
+        Spike(4030, 3800, True)
     ]
     tower_buttons = [
-        pygame.Rect(4790, 5663, 40, 74),
-        pygame.Rect(4030, 4187, 40, 74),
-        pygame.Rect(4790, 1563, 40, 74)
+        pygame.Rect(4790, 6663, 40, 74),
+        pygame.Rect(4030, 5187, 40, 74),
+        pygame.Rect(4790, 2563, 40, 74)
     ]
     path_one = [
-        pygame.Rect(4630, 5650, 50, 50),
-        pygame.Rect(4570, 5550, 50, 50),
-        pygame.Rect(4530, 5450, 50, 50)
+        pygame.Rect(4630, 6650, 50, 50),
+        pygame.Rect(4570, 6550, 50, 50),
+        pygame.Rect(4530, 6450, 50, 50)
     ]
     path_two = [
-        pygame.Rect(4130 + 100*k, 4300, 100, 100)
+        pygame.Rect(4130 + 100*k, 5300, 100, 100)
         for k in range(7)
     ]
     path_three = [
-        pygame.Rect(4630, 1650, 100, 100),
-        pygame.Rect(4330, 1650, 100, 100),
-        pygame.Rect(4230, 1650, 100, 100),
-        Spike(4230, 1550, False),
-        pygame.Rect(4130, 1650, 100, 100),
-        pygame.Rect(4030, 1550, 100, 20),
-        pygame.Rect(4030, 1450, 100, 20),
-        pygame.Rect(4030, 1350, 100, 20),
-        pygame.Rect(4030, 1263, 40, 74)
+        pygame.Rect(4630, 2650, 100, 100),
+        pygame.Rect(4330, 2650, 100, 100),
+        pygame.Rect(4230, 2650, 100, 100),
+        Spike(4230, 2550, False),
+        pygame.Rect(4130, 2650, 100, 100),
+        pygame.Rect(4030, 2550, 100, 20),
+        pygame.Rect(4030, 2450, 100, 20),
+        pygame.Rect(4030, 2350, 100, 20),
+        pygame.Rect(4030, 2263, 40, 74)
     ]
     path_four = [
-        pygame.Rect(4130, 1250, 100, 100),
-        pygame.Rect(4330, 1250, 100, 100),
-        Spike(4330, 1150, False),
-        pygame.Rect(4530, 1250, 100, 100),
-        pygame.Rect(4730, 1150, 100, 20),
-        pygame.Rect(4730, 1050, 100, 20),
-        pygame.Rect(4730, 950, 100, 20),
-        pygame.Rect(4730, 850, 100, 20),
+        pygame.Rect(4130, 2250, 100, 100),
+        pygame.Rect(4330, 2250, 100, 100),
+        Spike(4330, 2150, False),
+        pygame.Rect(4530, 2250, 100, 100),
+        pygame.Rect(4730, 2150, 100, 20),
+        pygame.Rect(4730, 2050, 100, 20),
     ]
     fireballs = []
 
@@ -2897,14 +2905,15 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
-    left_wall = pygame.Rect(4020, 6400, 10, 600)
-    right_wall = pygame.Rect(4830, 6400, 10, 600)
+    left_wall = pygame.Rect(4020, 7400, 10, 600)
+    right_wall = pygame.Rect(4830, 7400, 10, 600)
+    tower_stop_check = pygame.Rect(4030, 1000, 1, 1)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3599, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
-    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2966,7 +2975,7 @@ def level_three():
     tower_stage_two_timer = None
     fireball_timer = 3
 
-    while running == True:
+    while running:
             
         #Timing
         dt_ms = clock.tick(settings["FPS"])
@@ -3039,26 +3048,36 @@ def level_three():
                                     else:
                                         tower_gameplay.append(obj)
 
+                            #Button 3
+                            if k == 3:
+                                for obj in path_four:
+                                    if isinstance(obj, Spike):
+                                        tower_spikes.append(obj)
+                                    elif obj.height == 20:
+                                        tower_passable_gameplay.append(obj)
+                                    else:
+                                        tower_gameplay.append(obj)
+
                             not_pressed.remove(button)
                             pressed.append(button)
                             click_sfx.play()
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
+        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + tower_base + tower_gameplay)
         bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
         #Movement
         scroll_x = 0
         actual_scroll_x = 0
-        if transitioning == False and game_paused == False:
-            if key[pygame.K_a] == True:
+        if not transitioning and not game_paused:
+            if key[pygame.K_a]:
                 scroll_x = round(420 * dt)
-            if key[pygame.K_d] == True:
+            if key[pygame.K_d]:
                 scroll_x = round(-420 * dt)
             isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
-            if isMoving == True:
+            if isMoving:
                 if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
                     sound_to_play = walking_grass_sfx
                 elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
@@ -3069,38 +3088,38 @@ def level_three():
                     walking_channel.stop()
                     walking_channel.play(sound_to_play, loops=-1)
                     walking_paused = False
-                elif walking_paused == True:
+                elif walking_paused:
                     walking_channel.unpause()
                     walking_paused = False
-                elif walking_channel.get_busy() == False:
+                elif not walking_channel.get_busy():
                     walking_channel.play(sound_to_play, loops=-1)
             else:
-                if walking_paused == False:
+                if not walking_paused:
                     walking_channel.pause()
                     walking_paused = True
             if scroll_x != 0:
-                if camera_locked == True:
+                if camera_locked:
                     future_hitbox = bob.rect.move(-scroll_x, 0)
                     if not any(future_hitbox.colliderect(rect) for rect in collisions):
                         bob.rect.x -= scroll_x
                 else:
                     can_scroll = True
-                    for rect in gameplay + ([castle_door] if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []):
+                    for rect in gameplay + ([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []):
                         future_rect = rect.move(scroll_x, 0)
-                        if bob.rect.colliderect(future_rect) == True:
+                        if bob.rect.colliderect(future_rect):
                             can_scroll = False
                             break
-                    if can_scroll == True:
+                    if can_scroll:
                         for rect in world_objects:
                             rect.move_ip(scroll_x, 0)
                         actual_scroll_x = scroll_x
 
         #Collision thingies
-        if bob.rect.colliderect(camera_lock_rect) == True:
+        if bob.rect.colliderect(camera_lock_rect):
             camera_locked = True
-        if bob.rect.colliderect(castle_door) == True:
+        if bob.rect.colliderect(castle_door):
             bob_in_house = True
-        if bob.rect.colliderect(laugh_rect) == True and has_laughed == False:
+        if bob.rect.colliderect(laugh_rect) and not has_laughed:
             pumpkings_laugh.play()
             has_laughed = True
             transitioning = True
@@ -3112,15 +3131,15 @@ def level_three():
             progress = min(elapsed_time / duration, 1)
             pumpking.x += round((target_x - start_x) * (progress - previous_progress))
             previous_progress = progress
-        if progress == 1 and door_timer_started == False:
+        if progress == 1 and not door_timer_started:
             time_until_door_closes = pygame.time.get_ticks()
             door_timer_started = True
 
         #Transition into house
-        if door_timer_started == True and pygame.time.get_ticks() - time_until_door_closes >= 1000 and bob_in_house == True and transition_completed == False and transitioning == False:
+        if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 and bob_in_house and not transition_completed and not transitioning:
             transitioning = True
 
-        if transitioning == True:
+        if transitioning:
             if transition_stage == 0:
                 alpha_fade(darkness, darkness.get_alpha(), 255, 240)
                 if (darkness.get_alpha() or 0) >= 255:
@@ -3141,7 +3160,7 @@ def level_three():
                 if (darkness.get_alpha() or 0) >= 255:
                     current_area = TOWER
                     for rect in world_objects:
-                        rect.move_ip(0, -6400)
+                        rect.move_ip(0, -7400)
                     bob.rect.topleft = (350, 200)
                     transition_stage = 3
             elif transition_stage == 3:
@@ -3149,7 +3168,7 @@ def level_three():
                     pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Boss music.ogg")
                     pygame.mixer.music.play()
                     bossfight_timer = pygame.time.get_ticks()
-                if pygame.time.get_ticks() - bossfight_timer >= 7700/3:
+                if pygame.time.get_ticks() - bossfight_timer >= 6500/3:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
                     if (darkness.get_alpha() or 0) <= 175:
                         checkpoint = {
@@ -3166,10 +3185,11 @@ def level_three():
         darkness_alpha = darkness.get_alpha()
         if current_area == TOWER and darkness_alpha is not None and darkness_alpha <= 175:
             raining_channel.pause()
-            if lava_channel.get_busy() == False:
+            if not lava_channel.get_busy():
                 lava_channel.play(lava_bubbling_sfx, loops=-1)
-            for rect in tower_objects + [bob.rect]:
-                rect.move_ip(0, 150*dt)
+            if tower_stop_check.y < 7400:
+                for rect in tower_objects + [bob.rect]:
+                    rect.move_ip(0, 150*dt)
                 bob.y = float(bob.rect.y)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
@@ -3177,11 +3197,11 @@ def level_three():
                 tower_stage_two = True
 
         #Lava scrolling
-        if current_area == TOWER and game_paused == False:
+        if current_area == TOWER and not game_paused:
             lava_offset = (lava_offset + lava_speed * dt) % 100
 
         #Tower Stage Two
-        if tower_stage_two == True:
+        if tower_stage_two:
             darkness.fill((64, 0, 0))
             fireball_timer += dt
             if fireball_timer >= 2:
@@ -3191,15 +3211,17 @@ def level_three():
                 fireball.update(dt)
             fireballs[:] = [
                 fireball for fireball in fireballs
-                if fireball.finished == False
+                if not fireball.finished
             ]
 
         #Death detection
-        if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or bob.rect.bottom < -25:
+        # if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or bob.rect.bottom < -25:
+        #     bob.start_death()
+        if any(bob.rect.colliderect(rect) for rect in lava) or bob.rect.bottom < -25:
             bob.start_death()
 
         #Checkpoints
-        if bob.dying == True and not bob.death_particles:
+        if bob.dying and not bob.death_particles:
             if checkpoint is not None:
                 bob.respawn(checkpoint["bob_pos"])
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
@@ -3219,6 +3241,22 @@ def level_three():
                         for rect in path_two:
                             if rect in tower_gameplay:
                                 tower_gameplay.remove(rect)
+                    elif button in pressed and k == 2:
+                        for obj in path_three:
+                            if isinstance(obj, Spike) and obj in tower_spikes:
+                                tower_spikes.remove(obj)
+                            elif isinstance(obj, pygame.Rect) and obj.height == 20 and obj in tower_passable_gameplay:
+                                tower_passable_gameplay.remove(obj)
+                            elif isinstance(obj, pygame.Rect) and obj in tower_gameplay:
+                                tower_gameplay.remove(obj)
+                    elif button in pressed and k == 3:
+                        for obj in path_four:
+                            if isinstance(obj, Spike) and obj in tower_spikes:
+                                tower_spikes.remove(obj)
+                            elif isinstance(obj, pygame.Rect) and obj.height == 20 and obj in tower_passable_gameplay:
+                                tower_passable_gameplay.remove(obj)
+                            elif isinstance(obj, pygame.Rect) and obj in tower_gameplay:
+                                tower_gameplay.remove(obj)
                 pressed.clear()
                 camera_locked = True if current_area == TOWER else False
                 door_timer_started = False
@@ -3229,7 +3267,7 @@ def level_three():
                 previous_progress = 0
                 if current_area == TOWER:
                     pygame.mixer.music.stop()
-                    pygame.mixer.music.play(start=2.9)
+                    pygame.mixer.music.play(start=2.5)
                     fireball_timer = 0
                     tower_stage_two_timer = pygame.time.get_ticks()
                     darkness.fill((0, 0, 0))
@@ -3292,20 +3330,20 @@ def level_three():
         screen.blit(other_chair_art, chair.topleft)
 
         #Drawing BOB
-        if bob.dying == False:
+        if not bob.dying:
             bob.draw(screen)
         else:
             bob.update_death(dt, screen)
 
         #Drawing spikes
         for spike in spikes + tower_spikes:
-            if spike.flipped == True:
+            if spike.flipped:
                 screen.blit(pygame.transform.flip(spike_art, False, True), spike.image_rect.topleft)
             else:
                 screen.blit(spike_art, spike.image_rect.topleft)
 
         #Lava
-        if tower_stage_two == True:
+        if tower_stage_two:
             for fireball in fireballs:
                 fireball.draw(screen)
         for rect in lava:
@@ -3321,18 +3359,18 @@ def level_three():
         #Drawing rain
         if current_area == OUTSIDE:
             remainder_time, lightning_active, lightning_end_time = raining(dt, rain, darkness, gameplay, transitioning, OUTSIDE, remainder_time, lightning_duration, lightning_active, lightning_end_time)
-        if raining_channel.get_busy() == False:
+        if not raining_channel.get_busy():
             raining_channel.play(raining_sfx, loops=-1)
 
         screen.blit(darkness, (0, 0))
 
-        if transitioning == False and current_area == OUTSIDE:
+        if not transitioning and current_area == OUTSIDE:
             screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
 
         draw_inventory()
         
         #Drawing pause menu
-        if game_paused == True:
+        if game_paused:
             screen.blit(pause_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), pause_menu_outline, 3)
             screen.blit(pause_menu_title, pause_menu_title_rect)
@@ -3341,7 +3379,7 @@ def level_three():
             screen.blit(settings_button_art, settings_button.topleft)
 
         #Drawing settigns menu
-        if settings_open == True:
+        if settings_open:
             screen.blit(settings_menu, (25, 25))
             pygame.draw.rect(screen, (255, 255, 255), settings_menu_outline, 3)
             screen.blit(settings_menu_title, settings_menu_title_rect)
@@ -3380,18 +3418,18 @@ def level_select(events: list[pygame.event.Event]) -> None:
     for event in events:
         if event.type == pygame.MOUSEBUTTONDOWN:
             cursor_pos = pygame.mouse.get_pos()
-            if level_menu_just_opened == False:
-                if level_one_rect.collidepoint(cursor_pos) == True:
+            if not level_menu_just_opened:
+                if level_one_rect.collidepoint(cursor_pos):
                     pygame.mixer.music.stop()
                     level_one()
                     return
-                elif level_two_rect.collidepoint(cursor_pos) == True:
-                    if levels_unlocked["Chapter 2"] == True:
+                elif level_two_rect.collidepoint(cursor_pos):
+                    if levels_unlocked["Chapter 2"]:
                         pygame.mixer.music.stop()
                         level_two()
                         return
-                elif level_three_rect.collidepoint(cursor_pos) == True:
-                    if levels_unlocked["Chapter 3"] == True:
+                elif level_three_rect.collidepoint(cursor_pos):
+                    if levels_unlocked["Chapter 3"]:
                         pygame.mixer.music.stop()
                         level_three()
                         return
@@ -3404,10 +3442,10 @@ def level_select(events: list[pygame.event.Event]) -> None:
     pygame.draw.rect(level_menu, (64, 64, 64), level_two_rect)
     pygame.draw.rect(level_menu, (64, 64, 64), level_three_rect)
     level_menu.blit(level_one_text, (level_one_rect.topleft[0] + 10, level_one_rect.topleft[1] + 10))
-    if levels_unlocked["Chapter 2"] == True:
+    if levels_unlocked["Chapter 2"]:
         level_two_text = menu_font.render("Chapter Two", False, (255, 255, 255))
     level_menu.blit(level_two_text, (level_two_rect.topleft[0] + 10, level_two_rect.topleft[1] + 10))
-    if levels_unlocked["Chapter 3"] == True:
+    if levels_unlocked["Chapter 3"]:
         level_three_text = menu_font.render("Chapter Three", False, (255, 255, 255))
     level_menu.blit(level_three_text, (level_three_rect.topleft[0] + 10, level_three_rect.topleft[1] + 10))
     screen.blit(level_menu, level_menu_rect.topleft)
@@ -3427,7 +3465,7 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
             achievements_scroll -= event.y * 30
 
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button in [1, 2, 3]:
-            if achievements_just_opened == True:
+            if achievements_just_opened:
                 achievements_just_opened = False
             else:
                 achievements_open = False
@@ -3445,12 +3483,12 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     achievements_menu.blit(achievement_four_text, (achievement_rects[3].left + 10, achievement_rects[3].top + 10))
     achievements_menu.blit(achievement_five_text, (achievement_rects[4].left + 10, achievement_rects[4].top + 10))
     achievements_menu.blit(achievement_six_text, (achievement_rects[5].left + 10, achievement_rects[5].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 1"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[0].left + 500, achievement_rects[0].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 2"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[1].left + 500, achievement_rects[1].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] == True else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 1"] else "Not Done", False, (255, 255, 255)), (achievement_rects[0].left + 500, achievement_rects[0].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 2"] else "Not Done", False, (255, 255, 255)), (achievement_rects[1].left + 500, achievement_rects[1].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
     screen.blit(achievements_menu, achievements_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), achievements_rect, 3)
 
@@ -3495,7 +3533,7 @@ def main_menu():
     pygame.mixer.music.play(-1)
 
     #Main loop
-    while running == True:
+    while running:
 
         #Initialisation
         dt_ms = clock.tick(settings["FPS"])
@@ -3515,12 +3553,12 @@ def main_menu():
                 cursor_pos = pygame.mouse.get_pos()
 
                 #If play button is pressed
-                if main_play_button.collidepoint(cursor_pos) == True and level_select_open == False:
+                if main_play_button.collidepoint(cursor_pos) and not level_select_open:
                     level_select_open = True
                     level_menu_just_opened = True
 
                 #If achievements button is pressed
-                if achievements_button.collidepoint(cursor_pos) == True and achievements_open == False:
+                if achievements_button.collidepoint(cursor_pos) and not achievements_open:
                     achievements_open = True
                     achievements_just_opened = True
 
@@ -3567,10 +3605,10 @@ def main_menu():
             screen.blit(update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 550, 1)[0], update_text(splash_text_font, "40% chance of getting this", (255, 255, 255), 550, 1)[1])
             screen.blit(update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 550, 2)[0], update_text(splash_text_font, "Gourmet Race", (255, 255, 255), 550, 2)[1])
 
-        if level_select_open == True:
+        if level_select_open:
             level_select(events)
 
-        if achievements_open == True:
+        if achievements_open:
             achievements_menu(events)
 
         pygame.display.flip()
