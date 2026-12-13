@@ -50,6 +50,7 @@ Explore the level by jumping between platforms and navigating obstacles.
 
 Chapter One focuses on your problem solving skills by trapping you in a haunted house, and you must use the Tome of Knowledge to discover the way out.
 Chapter Two focuses on your gameplay skills, taking the style from Chapter One and making it harder with more obstacles, more buttons and the omnipotent Spike. Some say it wields the power to end the player's life. But not enough power to keep him dead, he'll just respawn...
+Chapter Three follows the Pumpking (the guy from the cave) and then you totally have a very nice time together picking the daisies and smelling the roses, and he definitely doesn't scam you out of cake and throws you in a pit of lava.
 
 Technologies Used
 - Python — Main programming language.
@@ -60,6 +61,6 @@ Technologies Used
 
 Developed using Python, Pygame, and Pillow.
 
-All artwork was created by me (except for Blargh). All sound effects and music that don't specify a source came from Pixabay.
+All artwork was created by me (except for Blargh and the tower background). All sound effects and music that don't specify a source came from Pixabay.
 
 I'm getting better at this...
