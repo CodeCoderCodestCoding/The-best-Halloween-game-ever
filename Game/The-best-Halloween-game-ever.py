@@ -800,6 +800,10 @@ class BOB:
         self.y = float(self.rect.y)
         self.art = bob_art
         self.jetpack_on = False
+        self.jetpack_thrust = 5000
+        self.jetpack_max_rise_speed = -700
+        self.jetpack_max_fall_speed = 900
+        self.jetpack_flame = jetpack_off
         self.dying = False
         self.death_particles = []
 
@@ -833,14 +837,29 @@ class BOB:
         self.rect.bottom = old_bottom
         self.y = float(self.rect.y)
 
-        if key[pygame.K_w] and self.on_ground and not self.isCrouching:
+        if self.jetpack_on and key[pygame.K_w]:
+            self.velocity_y -= self.jetpack_thrust*dt
+
+        elif key[pygame.K_w] and self.on_ground and not self.isCrouching:
             self.velocity_y = -self.jump_speed
             self.on_ground = False
             jump_sfx.play()
 
         previous = self.rect.copy()
         self.velocity_y += self.gravity * dt
+        if self.jetpack_on:
+            self.velocity_y = max(self.jetpack_max_rise_speed, min(self.velocity_y, self.jetpack_max_fall_speed))
         self.y += self.velocity_y * dt
+        if not self.jetpack_on or not key[pygame.K_w]:
+            self.jetpack_flame = jetpack_off
+        else:
+            speed = abs(self.velocity_y)
+            if speed < 250:
+                self.jetpack_flame = jetpack_small
+            elif speed < 500:
+                self.jetpack_flame = jetpack_medium
+            else:
+                self.jetpack_flame = jetpack_large
         self.rect.y = round(self.y)
         was_on_ground = self.on_ground
         self.on_ground = False
@@ -881,12 +900,10 @@ class BOB:
         art_x = self.rect.centerx - self.art.get_width() // 2
         art_y = self.rect.bottom - self.art.get_height()
         if self.jetpack_on:
-            jetpack_surface = jetpack_off.copy()
-            jetpack_surface.blit(self.art, (0, -12))
-            jetpack_surface.blit(jetpack_front_bit, (0, -12))
-            screen.blit(jetpack_surface, (art_x, art_y))
-        else:
-            screen.blit(self.art, (art_x, art_y))
+            screen.blit(self.jetpack_flame, (art_x, art_y + 12))
+        screen.blit(self.art, (art_x, art_y))
+        if self.jetpack_on:
+            screen.blit(jetpack_front_bit, (art_x, art_y))
 
     def start_death(self) -> None:
         if self.dying:
@@ -2487,6 +2504,8 @@ def level_two():
                 bob.respawn(checkpoint["bob_pos"])
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
+                for item in inventory.items:
+                    inventory.remove(item)
                 cave_background_x = checkpoint["cave_background_x"]
                 camera_locked = False
                 falling_locked = False
@@ -2811,7 +2830,8 @@ def level_three():
         pygame.Rect(4780, 2950, 50, 50),
         *[pygame.Rect(100*i + 4030, 100*j + 1300, 100, 100) for i in range(8) for j in range(4) if (0 in [i, j] or i == 7) and i not in [3, 4]],
         pygame.Rect(4130, 1400, 100, 100),
-        pygame.Rect(4630, 1400, 100, 100)
+        pygame.Rect(4630, 1400, 100, 100),
+        *[pygame.Rect(100*i + 4230, 100*j + 1000, 100, 100) for i in range(4) for j in range(4) if i not in [1, 2] or j == 0]
     ]
     tower_fake_gameplay = [
         pygame.Rect(4230, 5900, 100, 100),
@@ -2931,12 +2951,14 @@ def level_three():
     right_wall = pygame.Rect(4830, 7200, 10, 800)
     tower_stop_check = pygame.Rect(4030, 1300, 1, 1)
     jetpack = pygame.Rect(4330, 1600, 100, 100)
+    magma = pygame.Rect(4030, 8000, 800, 500)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
-    camera_lock_rect = pygame.Rect(3599, 0, 10, 600)
+    camera_lock_rect = pygame.Rect(3603, 0, 10, 600)
+    level_complete_check = pygame.Rect(4330, 1100, 200, 100)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
-    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack, level_complete_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -2997,6 +3019,7 @@ def level_three():
     tower_stage_two = False
     tower_stage_two_timer = None
     fireball_timer = 3
+    level_over = False
 
     while running:
             
@@ -3150,6 +3173,8 @@ def level_three():
         if bob.rect.colliderect(jetpack) and not inventory.has("Jetpack"):
             inventory.add("Jetpack")
             bob.jetpack_on = True
+        if bob.rect.colliderect(level_complete_check):
+            level_over = True
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -3217,6 +3242,9 @@ def level_three():
                 for rect in tower_objects + [bob.rect]:
                     rect.move_ip(0, 150*dt)
                 bob.y = float(bob.rect.y)
+            elif magma.top > 100:
+                for rect in lava + [magma]:
+                    rect.move_ip(0, -150*dt)
             if tower_stage_two_timer == None:
                 tower_stage_two_timer = pygame.time.get_ticks()
             if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
@@ -3243,7 +3271,7 @@ def level_three():
         #Death detection
         # if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or bob.rect.bottom < -25:
         #     bob.start_death()
-        if any(bob.rect.colliderect(rect) for rect in lava) or bob.rect.bottom < -25:
+        if any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) and not level_over:
             bob.start_death()
 
         #Checkpoints
@@ -3284,6 +3312,8 @@ def level_three():
                             elif isinstance(obj, pygame.Rect) and obj in tower_gameplay:
                                 tower_gameplay.remove(obj)
                 pressed.clear()
+                for item in inventory.items:
+                    inventory.remove(item)
                 camera_locked = True if current_area == TOWER else False
                 door_timer_started = False
                 time_until_door_closes = 0
@@ -3299,6 +3329,7 @@ def level_three():
                     darkness.fill((0, 0, 0))
                     fireballs.clear()
                     tower_stage_two = False
+                    bob.jetpack_on = False
             else:
                 bob.dying = False
 
@@ -3380,6 +3411,7 @@ def level_three():
             screen.blit(lava_art, (rect.x - lava_offset, rect.y))
             screen.blit(lava_art, (rect.x + 100 - lava_offset, rect.y))
             screen.set_clip(old_clip)
+        pygame.draw.rect(screen, "#ff4400", magma)
             
         #Drawing Pumpking   
         screen.blit(pumpking_art, pumpking.topleft)
@@ -3430,6 +3462,13 @@ def level_three():
                     pygame.draw.rect(screen, (255, 255, 255), settings_entries[k], 3)
             new_fps_text = small_menu_font.render(new_fps, False, (255, 255, 255))
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
+
+        if level_over:
+            darkness.fill((0, 0, 0))
+            alpha_fade(darkness, darkness.get_alpha(), 255, 240)
+            screen.blit(level_complete, level_complete_rect)
+            pygame.mixer.music.stop()
+            pygame.mixer.stop()
 
         pygame.display.flip()
 
