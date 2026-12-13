@@ -408,8 +408,12 @@ spinning_bob_angle = 0
 #Transforms
 default_crouching_art = pygame.transform.scale(default_bob_art, (100, 50))
 
+default_bob_icon = pygame.transform.scale2x(default_bob_art)
+default_bob_mini_icon = pygame.transform.scale(default_bob_art, (75, 75))
+
 bob_art = default_bob_art
 crouching_art = default_crouching_art
+bob_icon = default_bob_icon
 
 #Loading SFX
 balcony_creaking_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Balcony creaking.mp3")
@@ -473,6 +477,7 @@ def open_pause_menu(cursor_pos: tuple[int, int], play_button: pygame.Rect, exit_
         if play_button.collidepoint(cursor_pos):
             game_paused = False
         elif exit_button.collidepoint(cursor_pos):
+            pygame.mixer.stop()
             main_menu()
             return
         elif settings_button.collidepoint(cursor_pos):
@@ -586,6 +591,9 @@ def raining(dt: float, rain: list[list[int | float]], darkness: pygame.Surface, 
 running = True
 level_select_open = False
 level_menu_just_opened = False
+achievements_open = False
+achievements_just_opened = False
+icon_kit_open = False
 OUTSIDE = "Outside"
 BASEMENT = "Basement"
 GROUND_FLOOR = "Ground floor"
@@ -3269,10 +3277,11 @@ def level_three():
             ]
 
         #Death detection
-        # if any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or bob.rect.bottom < -25:
-        #     bob.start_death()
-        if any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) and not level_over:
+        if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over:
             bob.start_death()
+        #Debugging death detection
+        # if any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) and not level_over:
+        #     bob.start_death()
 
         #Checkpoints
         if bob.dying and not bob.death_particles:
@@ -3559,9 +3568,58 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     screen.blit(achievements_menu, achievements_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), achievements_rect, 3)
 
+def icon_kit():
+    global running, dt, icon_kit_open
+
+    pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Icon kit music.mp3")
+    pygame.mixer.music.play(-1)
+
+    icon_kit_bar = pygame.Surface((800, 200))
+    icon_kit_bar.fill((0, 0, 0))
+    icon_kit_bar.set_alpha(64)
+    icon_kit_bar_rect = pygame.Rect(0, 400, 800, 200)
+
+    icon = pygame.Rect(300, 150, 200, 200)
+
+    mini_icons = [
+        pygame.Rect(
+            172.5 + (k % 5) * 95,
+            415 + (k // 5) * 95,
+            75, 75
+        )
+        for k in range(10)
+    ]
+    mini_icon_bg = pygame.Surface((75, 75))
+    mini_icon_bg.fill((32, 32, 32))
+    mini_bobs = [default_bob_mini_icon]
+
+    while running and icon_kit_open:
+
+        dt = clock.tick(settings["FPS"]) / 1000
+
+        for event in pygame.event.get():
+
+            if event.type == pygame.QUIT:
+                running = False
+
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    icon_kit_open = False
+
+        screen.fill((64, 64, 64))
+        screen.blit(icon_kit_bar, icon_kit_bar_rect.topleft)
+        screen.blit(bob_icon, icon.topleft)
+        for k, rect in enumerate(mini_icons):
+            screen.blit(mini_icon_bg, rect.topleft)
+
+        pygame.display.flip()
+
+    pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Main menu music.mp3")
+    pygame.mixer.music.play(-1)
+
 
 def main_menu():
-    global running, dt, settings, levels_unlocked, achievements, LEVELS_UNLOCKED, hue_shift, spinning_bob_angle, level_select_open, level_menu_just_opened, main_play_button_art, achievements_open, achievements_just_opened
+    global running, dt, settings, levels_unlocked, achievements, LEVELS_UNLOCKED, hue_shift, spinning_bob_angle, level_select_open, level_menu_just_opened, main_play_button_art, achievements_open, achievements_just_opened, icon_kit_open
 
     #Loading stuff
     settings = load_settings()
@@ -3577,8 +3635,6 @@ def main_menu():
 
     #Splash text
     chance = random.randint(1, 1000000000)
-
-    achievements_open = False
 
     #Ghost move
     def ghost_move() -> None:
@@ -3629,6 +3685,10 @@ def main_menu():
                     achievements_open = True
                     achievements_just_opened = True
 
+                #If BOB is pressed
+                if spinning_bob.collidepoint(cursor_pos):
+                    icon_kit_open = True
+
         #Drawing artwork on screen
         hue_shift = (hue_shift + 0.2 * dt) % 1
         rainbow_background = rainbow_filter(main_menu_background, hue_shift)
@@ -3677,6 +3737,9 @@ def main_menu():
 
         if achievements_open:
             achievements_menu(events)
+
+        if icon_kit_open:
+            icon_kit()
 
         pygame.display.flip()
 
