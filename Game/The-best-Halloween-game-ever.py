@@ -371,6 +371,12 @@ brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Brick.png")
 cake_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Cake.png")
 castle_door_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Castle door.png")
 fireball_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Fireball.png")
+jetpack_front_bit = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack front bit.png")
+jetpack_item = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack item.png")
+jetpack_large = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack large.png")
+jetpack_medium = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack medium.png")
+jetpack_off = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack off.png")
+jetpack_small = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack small.png")
 lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
 passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
@@ -395,10 +401,15 @@ main_play_button_art = pygame.transform.scale(play_button_art, (200, 200))
 original_play_button_art = main_play_button_art.copy()
 
 #Loading player models and other things that look like the player
-bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "BOB.png") 
-crouching_art = load_art(ASSETS_DIR / "Art" / "BOB" / "BOB_crouch.png")
-spinning_bob_art = bob_art.copy()
+default_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Default_BOB.png")
+spinning_bob_art = default_bob_art.copy()
 spinning_bob_angle = 0
+
+#Transforms
+default_crouching_art = pygame.transform.scale(default_bob_art, (100, 50))
+
+bob_art = default_bob_art
+crouching_art = default_crouching_art
 
 #Loading SFX
 balcony_creaking_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Balcony creaking.mp3")
@@ -788,6 +799,7 @@ class BOB:
         self.isCrouching = False
         self.y = float(self.rect.y)
         self.art = bob_art
+        self.jetpack_on = False
         self.dying = False
         self.death_particles = []
 
@@ -799,6 +811,7 @@ class BOB:
             key[pygame.K_s]
             and self.on_ground
             and self.velocity_y == 0
+            and not self.jetpack_on
         )
         if crouch_request:
             self.isCrouching = True
@@ -867,7 +880,13 @@ class BOB:
             self.art = bob_art
         art_x = self.rect.centerx - self.art.get_width() // 2
         art_y = self.rect.bottom - self.art.get_height()
-        screen.blit(self.art, (art_x, art_y))
+        if self.jetpack_on:
+            jetpack_surface = jetpack_off.copy()
+            jetpack_surface.blit(self.art, (0, -12))
+            jetpack_surface.blit(jetpack_front_bit, (0, -12))
+            screen.blit(jetpack_surface, (art_x, art_y))
+        else:
+            screen.blit(self.art, (art_x, art_y))
 
     def start_death(self) -> None:
         if self.dying:
@@ -2788,8 +2807,9 @@ def level_three():
         pygame.Rect(4630, 3500, 100, 100),
         pygame.Rect(4130, 3300, 100, 100),
         pygame.Rect(4430, 3000, 50, 50),
+        pygame.Rect(4480, 3000, 50, 50),
         pygame.Rect(4780, 2950, 50, 50),
-        *[pygame.Rect(100*i + 4030, 100*j + 1300, 100, 100) for i in range(8) for j in range(6) if (0 in [i, j] or i == 7) and i not in [3, 4]],
+        *[pygame.Rect(100*i + 4030, 100*j + 1300, 100, 100) for i in range(8) for j in range(4) if (0 in [i, j] or i == 7) and i not in [3, 4]],
         pygame.Rect(4130, 1400, 100, 100),
         pygame.Rect(4630, 1400, 100, 100)
     ]
@@ -2844,7 +2864,9 @@ def level_three():
         pygame.Rect(4430, 2000, 100, 20),
         pygame.Rect(4330, 1900, 100, 20),
         pygame.Rect(4430, 1900, 100, 20),
-        *[pygame.Rect(100*k + 4130, 1800, 100, 20) for k in range(6)]
+        *[pygame.Rect(100*k + 4130, 1800, 100, 20) for k in range(6)],
+        pygame.Rect(4330, 1700, 100, 20),
+        pygame.Rect(4430, 1700, 100, 20),
     ]
     tower_spikes = [
         Spike(4330, 7200, False),
@@ -2905,15 +2927,16 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
-    left_wall = pygame.Rect(4020, 7400, 10, 600)
-    right_wall = pygame.Rect(4830, 7400, 10, 600)
-    tower_stop_check = pygame.Rect(4030, 1000, 1, 1)
+    left_wall = pygame.Rect(4020, 7200, 10, 800)
+    right_wall = pygame.Rect(4830, 7200, 10, 800)
+    tower_stop_check = pygame.Rect(4030, 1300, 1, 1)
+    jetpack = pygame.Rect(4330, 1600, 100, 100)
 
     laugh_rect = pygame.Rect(4230, 700, 100, 100)
     camera_lock_rect = pygame.Rect(3599, 0, 10, 600)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
-    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
 
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -3124,6 +3147,9 @@ def level_three():
             has_laughed = True
             transitioning = True
             transition_stage = 2
+        if bob.rect.colliderect(jetpack) and not inventory.has("Jetpack"):
+            inventory.add("Jetpack")
+            bob.jetpack_on = True
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -3187,7 +3213,7 @@ def level_three():
             raining_channel.pause()
             if not lava_channel.get_busy():
                 lava_channel.play(lava_bubbling_sfx, loops=-1)
-            if tower_stop_check.y < 7400:
+            if tower_stop_check.y < 0:
                 for rect in tower_objects + [bob.rect]:
                     rect.move_ip(0, 150*dt)
                 bob.y = float(bob.rect.y)
@@ -3328,6 +3354,8 @@ def level_three():
         screen.blit(dining_table_art, table.topleft)
         screen.blit(cake_art, cake.topleft)
         screen.blit(other_chair_art, chair.topleft)
+        if not inventory.has("Jetpack"):
+            screen.blit(jetpack_item, jetpack.topleft)
 
         #Drawing BOB
         if not bob.dying:
