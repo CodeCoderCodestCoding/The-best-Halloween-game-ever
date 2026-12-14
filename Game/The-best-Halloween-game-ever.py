@@ -434,7 +434,8 @@ pumpkings_laugh = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Pumpking's 
 raining_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Raining.mp3")
 running_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Running.mp3")
 ready_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Ready!.mp3")
-thunder_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Thunder.mp3")
+shud_down_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Shut down.mp3")
+thunder_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Thunder.mp3") 
 walking_grass_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Walking on grass.mp3")
 walking_stone_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Walking on stone.mp3")
 walking_wood_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Walking on wood.mp3")
@@ -603,6 +604,7 @@ CAVE_TOP = "Cave top"
 CAVE_BOTTOM = "Cave bottom"
 HOUSE = "House"
 TOWER = "Tower"
+ARENA = "Arena"
 current_area = OUTSIDE
 current_sub_area = None
 transitioning = False
@@ -2690,7 +2692,7 @@ def level_two():
 
 def level_three():
     global running, dt, transitioning, current_area , current_sub_area
-    global outside, outside_background_x, tower_background_y
+    global outside, outside_background_x, tower_background_y, level_complete
     global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
 
@@ -2948,6 +2950,12 @@ def level_three():
         pygame.Rect(4730, 2050, 100, 20),
     ]
     fireballs = []
+    arena_walls = [
+        pygame.Rect(6000, 600, 800, 1),
+        pygame.Rect(6000, -1, 800, 1),
+        pygame.Rect(5999, 0, 1, 600),
+        pygame.Rect(6800, 0, 1, 600)
+    ]
 
     pumpking = pygame.Rect(400, 400, 100, 100)
     castle_door = pygame.Rect(3930, 300, 100, 200)
@@ -2965,9 +2973,10 @@ def level_three():
     camera_lock_rect = pygame.Rect(3603, 0, 10, 600)
     level_complete_check = pygame.Rect(4330, 1100, 200, 100)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + arena_walls + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
     tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack, level_complete_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
-
+    arena_objects = (arena_walls)
+    
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
     fake_filter.fill((0, 0, 0))
@@ -3028,6 +3037,11 @@ def level_three():
     tower_stage_two_timer = None
     fireball_timer = 3
     level_over = False
+    arena_timer = None
+    in_arena = False
+    arena_started = False
+    end_blocked = False
+    pumpking_timer = None
 
     while running:
             
@@ -3118,7 +3132,7 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), table, invisible_wall, left_wall, right_wall]
+        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and 0 <= bob.rect.top <= 500 and 0 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + tower_base + tower_gameplay)
         bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
@@ -3182,7 +3196,10 @@ def level_three():
             inventory.add("Jetpack")
             bob.jetpack_on = True
         if bob.rect.colliderect(level_complete_check):
-            level_over = True
+            if not end_blocked:
+                level_over = True
+            else:
+                print("The Elder Druid has blocked the end gateway...")
 
         #Pumpking movement
         if elapsed_time < duration:
@@ -3242,28 +3259,33 @@ def level_three():
 
         #Tower movement
         darkness_alpha = darkness.get_alpha()
-        if current_area == TOWER and darkness_alpha is not None and darkness_alpha <= 175:
-            raining_channel.pause()
-            if not lava_channel.get_busy():
-                lava_channel.play(lava_bubbling_sfx, loops=-1)
-            if tower_stop_check.y < 0:
-                for rect in tower_objects + [bob.rect]:
-                    rect.move_ip(0, 150*dt)
-                bob.y = float(bob.rect.y)
-            elif magma.top > 100:
-                for rect in lava + [magma]:
-                    rect.move_ip(0, -150*dt)
-            if tower_stage_two_timer == None:
-                tower_stage_two_timer = pygame.time.get_ticks()
-            if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
-                tower_stage_two = True
+        if current_area == TOWER:
+            if darkness_alpha is not None and darkness_alpha <= 175:
+                raining_channel.pause()
+                if not lava_channel.get_busy():
+                    lava_channel.play(lava_bubbling_sfx, loops=-1)
+                if tower_stop_check.y < 0:
+                    for rect in tower_objects + [bob.rect]:
+                        rect.move_ip(0, 150*dt)
+                    bob.y = float(bob.rect.y)
+                elif magma.top > 100:
+                    for rect in lava + [magma]:
+                        rect.move_ip(0, -300*dt)
+                if tower_stage_two_timer is None:
+                    tower_stage_two_timer = pygame.time.get_ticks()
+                if arena_timer is None:
+                    arena_timer = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
+                    tower_stage_two = True
+            if arena_timer is not None and pygame.time.get_ticks() - arena_timer >= 51200:
+                in_arena = True
 
         #Lava scrolling
         if current_area == TOWER and not game_paused:
             lava_offset = (lava_offset + lava_speed * dt) % 100
 
         #Tower Stage Two
-        if tower_stage_two:
+        if tower_stage_two and not arena_started:
             darkness.fill((64, 0, 0))
             fireball_timer += dt
             if fireball_timer >= 2:
@@ -3276,12 +3298,31 @@ def level_three():
                 if not fireball.finished
             ]
 
+        #Arena
+        if in_arena and not arena_started:
+            if level_over:
+                pygame.mixer.music.pause()
+                shud_down_sfx.play()
+                level_complete = title_font.render("LEVEL COMPLETE", False, (32, 32, 32))
+                darkness.fill((0, 0, 0))
+                arena_started = True
+                for rect in world_objects:
+                    rect.move_ip(-1970, 7400)
+                pumpking.topleft = (1000, 150)
+                if any(rect in collisions for rect in arena_walls) and pumpking_timer is None:
+                    pumpking_timer = pygame.time.get_ticks()
+                if pumpking_timer is not None and pygame.time.get_ticks() - pumpking_timer >= 5000:
+                    while pumpking.left > 400:
+                        rect.move_ip(-150*dt, 0)
+            else:
+                end_blocked = True
+
         #Death detection
-        if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over:
-            bob.start_death()
-        #Debugging death detection
-        # if any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) and not level_over:
+        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over:
         #     bob.start_death()
+        #Debugging death detection
+        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over and not in_arena:
+            bob.start_death()
 
         #Checkpoints
         if bob.dying and not bob.death_particles:
@@ -3335,6 +3376,8 @@ def level_three():
                     pygame.mixer.music.play(start=2.5)
                     fireball_timer = 0
                     tower_stage_two_timer = pygame.time.get_ticks()
+                    arena_timer = pygame.time.get_ticks()
+                    arena_started = False
                     darkness.fill((0, 0, 0))
                     fireballs.clear()
                     tower_stage_two = False
@@ -3398,10 +3441,11 @@ def level_three():
             screen.blit(jetpack_item, jetpack.topleft)
 
         #Drawing BOB
-        if not bob.dying:
-            bob.draw(screen)
-        else:
-            bob.update_death(dt, screen)
+        if not level_over:
+            if not bob.dying:
+                bob.draw(screen)
+            else:
+                bob.update_death(dt, screen)
 
         #Drawing spikes
         for spike in spikes + tower_spikes:
@@ -3432,6 +3476,13 @@ def level_three():
             raining_channel.play(raining_sfx, loops=-1)
 
         screen.blit(darkness, (0, 0))
+
+        #Drawing BOB
+        if level_over:
+            if not bob.dying:
+                bob.draw(screen)
+            else:
+                bob.update_death(dt, screen)
 
         if not transitioning and current_area == OUTSIDE:
             screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
@@ -3473,11 +3524,8 @@ def level_three():
             screen.blit(new_fps_text, (settings_entries[0].x + 5, settings_entries[0].y + 5))
 
         if level_over:
-            darkness.fill((0, 0, 0))
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
             screen.blit(level_complete, level_complete_rect)
-            pygame.mixer.music.stop()
-            pygame.mixer.stop()
 
         pygame.display.flip()
 
