@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-SAVE_DIR = Path(os.getenv("LOCALAPPDATA") or str(Path.home() / "Appdata" / "Local")) / "TheBestHalloweenGameEver"
+SAVE_DIR = Path(os.environ["LOCALAPPDATA"] or str(Path.home() / "AppData" / "Local")) / "TheBestHalloweenGameEver"
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 #Modules required
@@ -3042,6 +3042,8 @@ def level_three():
     arena_started = False
     end_blocked = False
     pumpking_timer = None
+    movement_stage = 0
+    movement_pause = None
 
     while running:
             
@@ -3132,7 +3134,7 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and 0 <= bob.rect.top <= 500 and 0 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
+        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and 0 <= bob.rect.top <= 500 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + tower_base + tower_gameplay)
         bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
@@ -3309,13 +3311,34 @@ def level_three():
                 for rect in world_objects:
                     rect.move_ip(-1970, 7400)
                 pumpking.topleft = (1000, 150)
-                if any(rect in collisions for rect in arena_walls) and pumpking_timer is None:
-                    pumpking_timer = pygame.time.get_ticks()
-                if pumpking_timer is not None and pygame.time.get_ticks() - pumpking_timer >= 5000:
-                    while pumpking.left > 400:
-                        rect.move_ip(-150*dt, 0)
+                pumpking_timer = pygame.time.get_ticks()
+                pumpking_x = float(pumpking.x)
+                pumpking_y = float(pumpking.y)
+                movement_stage = 0
             else:
                 end_blocked = True
+
+        #Pumpking entrance
+        if pumpking_timer is not None and pygame.time.get_ticks() - pumpking_timer >= 5000:
+            speed = 150 * dt
+            diagonal_speed = speed / math.sqrt(2)
+            if movement_stage == 0:
+                pumpking_x = max(400, pumpking_x - speed)
+                pumpking.x = round(pumpking_x)
+                if pumpking.x <= 400:
+                    movement_stage = 1
+            elif movement_stage == 1:
+                if movement_pause is None:
+                    movement_pause = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - movement_pause >= 1250:
+                    movement_stage = 2
+            elif movement_stage == 2:
+                pumpking_x = max(400, pumpking_x - diagonal_speed)
+                pumpking_y = min(300, pumpking_y + diagonal_speed)
+                pumpking.x = round(pumpking_x)
+                pumpking.y = round(pumpking_y)
+                if pumpking_x <= 400 and pumpking_y >= 300:
+                    movement_stage = -1
 
         #Death detection
         # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over:
@@ -3466,8 +3489,9 @@ def level_three():
             screen.set_clip(old_clip)
         pygame.draw.rect(screen, "#ff4400", magma)
             
-        #Drawing Pumpking   
-        screen.blit(pumpking_art, pumpking.topleft)
+        #Drawing Pumpking
+        if not level_over:   
+            screen.blit(pumpking_art, pumpking.topleft)
 
         #Drawing rain
         if current_area == OUTSIDE:
@@ -3477,12 +3501,13 @@ def level_three():
 
         screen.blit(darkness, (0, 0))
 
-        #Drawing BOB
+        #Drawing stuff after the level's done
         if level_over:
             if not bob.dying:
                 bob.draw(screen)
             else:
                 bob.update_death(dt, screen)
+            screen.blit(pumpking_art, pumpking.topleft)
 
         if not transitioning and current_area == OUTSIDE:
             screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
