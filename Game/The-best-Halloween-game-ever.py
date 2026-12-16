@@ -190,20 +190,21 @@ def load_background(image_path: str | Path, screen_size: tuple[int, int]) -> pyg
         sys.exit(1)
 
 #Loading backgrounds
-main_menu_background = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Main menu background.png", screen_size)
-outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Outside.png", screen_size)
-stormy_outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Stormy.png", screen_size)
+arena_bg = load_background(ASSETS_DIR  / "Art" / "Backgrounds" / "Arena bg.png", screen_size)
+basement_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Basement background.png", screen_size)
+bossfight_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Bossfight background.jpg", screen_size)
+cave_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Cave background.png", screen_size)
+creepy_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Creepy House.png", screen_size)
 lightning1 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning1.png", screen_size)
 lightning2 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning2.png", screen_size)
 lightning3 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning3.png", screen_size)
 lightning4 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning4.png", screen_size)
 lightning5 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning5.png", screen_size)
 lightning6 = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Lightning6.png", screen_size)
-creepy_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Creepy House.png", screen_size)
-basement_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Basement background.png", screen_size)
-cave_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Cave background.png", screen_size)
+main_menu_background = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Main menu background.png", screen_size)
+outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Outside.png", screen_size)
 pumpkings_house = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Pumpking's house.png" , screen_size)
-bossfight_bg = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Bossfight background.jpg", screen_size)
+stormy_outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Stormy.png", screen_size)
 
 #Scroll background
 def scroll_background(surface: pygame.Surface, background_x: int, speed: int) -> int:
@@ -612,6 +613,7 @@ game_paused = False
 outside_background_x = 0
 cave_background_x = 0
 tower_background_y = 0
+arena_bg_x = 0
 
 #Inventory
 class Inventory:
@@ -795,6 +797,53 @@ class Fireball:
         rotated_image = pygame.transform.rotate(self.image, self.angle)
         self.rect = rotated_image.get_rect(center=(self.x, self.y))
         screen.blit(rotated_image, self.rect)
+
+#Arena attacks
+class Attack:
+    def __init__(self, warning_duration: float, attack_duration: float):
+        self.warning_duration = warning_duration
+        self.attack_duration = attack_duration
+        self.timer = 0.0
+        self.active = False
+        self.finished = False
+    def update(self, dt: float) -> None:
+        if self.finished or self.timer < self.warning_duration:
+            return
+        self.timer += dt
+        if self.timer >= self.warning_duration + self.attack_duration:
+            self.active = True
+            self.timer = 0.0
+        if self.active:
+            self.update_attack(dt)
+    def update_attack(self, dt: float) -> None:
+        pass
+
+class SphereOfDeath(Attack):
+    def __init__(self, centre: tuple[int, int], radius: int):
+        super().__init__(1.0, 4.0)
+        self.centre = centre
+        self.radius = radius
+        self.warning_sphere = pygame.Surface((self.radius*2, self.radius*2), pygame.SRCALPHA)
+        self.warning_sphere.set_alpha(64)
+        pygame.draw.circle(self.warning_sphere, (255, 0, 0), (self.radius, self.radius), self.radius)
+        self.sphere_of_death = False
+
+    def draw(self, screen: pygame.Surface):
+        if not self.active:
+            self.draw_warning(screen)
+        else:
+            self.draw_sphere(screen)
+
+    def draw_warning(self, screen: pygame.Surface):
+        if 0.4 <= self.timer < 0.5 or 0.9 < self.timer < 1.0:
+            screen.blit(self.warning_sphere, (self.centre[0] - self.radius, self.centre[1] - self.radius))
+
+    def draw_sphere(self, screen: pygame.Surface):
+        if not self.sphere_of_death:
+            return
+        screen.blit(self.warning_sphere, (self.centre[0] - self.radius, self.centre[1] - self.radius))
+        
+
 
 #BOB
 class BOB:
@@ -2692,7 +2741,7 @@ def level_two():
 
 def level_three():
     global running, dt, transitioning, current_area , current_sub_area
-    global outside, outside_background_x, tower_background_y, level_complete
+    global outside, outside_background_x, tower_background_y, arena_bg_x, level_complete
     global settings, settings_open, new_fps, levels_unlocked, achievements, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
 
@@ -3038,12 +3087,13 @@ def level_three():
     fireball_timer = 3
     level_over = False
     arena_timer = None
-    in_arena = False
+    transitioning_to_arena = False
     arena_started = False
     end_blocked = False
     pumpking_timer = None
-    movement_stage = 0
+    sequence_stage = 0
     movement_pause = None
+    dramatic_pause = None
 
     while running:
             
@@ -3280,7 +3330,7 @@ def level_three():
                 if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
                     tower_stage_two = True
             if arena_timer is not None and pygame.time.get_ticks() - arena_timer >= 51200:
-                in_arena = True
+                transitioning_to_arena = True
 
         #Lava scrolling
         if current_area == TOWER and not game_paused:
@@ -3301,20 +3351,21 @@ def level_three():
             ]
 
         #Arena
-        if in_arena and not arena_started:
+        if transitioning_to_arena and not arena_started:
             if level_over:
                 pygame.mixer.music.pause()
                 shud_down_sfx.play()
                 level_complete = title_font.render("LEVEL COMPLETE", False, (32, 32, 32))
                 darkness.fill((0, 0, 0))
                 arena_started = True
+                current_area = ARENA
                 for rect in world_objects:
                     rect.move_ip(-1970, 7400)
                 pumpking.topleft = (1000, 150)
                 pumpking_timer = pygame.time.get_ticks()
                 pumpking_x = float(pumpking.x)
                 pumpking_y = float(pumpking.y)
-                movement_stage = 0
+                sequence_stage = 0
             else:
                 end_blocked = True
 
@@ -3322,29 +3373,37 @@ def level_three():
         if pumpking_timer is not None and pygame.time.get_ticks() - pumpking_timer >= 5000:
             speed = 150 * dt
             diagonal_speed = speed / math.sqrt(2)
-            if movement_stage == 0:
+            if sequence_stage == 0:
                 pumpking_x = max(400, pumpking_x - speed)
                 pumpking.x = round(pumpking_x)
                 if pumpking.x <= 400:
-                    movement_stage = 1
-            elif movement_stage == 1:
+                    sequence_stage = 1
+            elif sequence_stage == 1:
                 if movement_pause is None:
                     movement_pause = pygame.time.get_ticks()
                 if pygame.time.get_ticks() - movement_pause >= 1250:
-                    movement_stage = 2
-            elif movement_stage == 2:
-                pumpking_x = max(400, pumpking_x - diagonal_speed)
-                pumpking_y = min(300, pumpking_y + diagonal_speed)
+                    sequence_stage = 2
+            elif sequence_stage == 2:
+                pumpking_x = max(350, pumpking_x - diagonal_speed)
+                pumpking_y = min(250, pumpking_y + diagonal_speed)
                 pumpking.x = round(pumpking_x)
                 pumpking.y = round(pumpking_y)
-                if pumpking_x <= 400 and pumpking_y >= 300:
-                    movement_stage = -1
+                if pumpking_x <= 400 and pumpking_y >= 250:
+                    sequence_stage = 3
+            elif sequence_stage == 3:
+                pygame.mixer.music.unpause()
+                if dramatic_pause is None:
+                    dramatic_pause = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - dramatic_pause >= 200:
+                    level_over = False
+                    fireballs.clear()
+                    darkness.set_alpha(0)
 
         #Death detection
-        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over:
+        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0) and not level_over and not transitioning_to_arena:
         #     bob.start_death()
         #Debugging death detection
-        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over and not in_arena:
+        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over and not transitioning_to_arena:
             bob.start_death()
 
         #Checkpoints
@@ -3414,6 +3473,8 @@ def level_three():
             screen.blit(pumpkings_house, (0, 0))
         elif current_area == TOWER:
             tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, round(150*dt))
+        elif current_area == ARENA:
+            arena_bg_x = scroll_background(arena_bg, arena_bg_x, round(600*dt))
 
         #Drawing objects
         for rect in gameplay:
