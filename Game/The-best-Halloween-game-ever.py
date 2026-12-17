@@ -807,26 +807,36 @@ class Attack:
         self.active = False
         self.finished = False
     def update(self, dt: float) -> None:
-        if self.finished or self.timer < self.warning_duration:
+        if self.finished:
             return
         self.timer += dt
-        if self.timer >= self.warning_duration + self.attack_duration:
+        if self.timer >= self.warning_duration:
             self.active = True
+        if self.timer >= self.warning_duration + self.attack_duration:
+            self.active = False
+            self.finished = True
             self.timer = 0.0
         if self.active:
             self.update_attack(dt)
     def update_attack(self, dt: float) -> None:
         pass
+    def reset(self) -> None:
+        self.timer = 0.0
+        self.active = False
+        self.finished = False
 
 class SphereOfDeath(Attack):
-    def __init__(self, centre: tuple[int, int], radius: int):
-        super().__init__(1.0, 4.0)
+    def __init__(self, centre: tuple[int, int], radius: int, bob):
+        super().__init__(0.8, 4.0)
         self.centre = centre
         self.radius = radius
+        self.bob = bob
         self.warning_sphere = pygame.Surface((self.radius*2, self.radius*2), pygame.SRCALPHA)
-        self.warning_sphere.set_alpha(64)
+        self.warning_sphere.set_alpha(32)
+        self.danger_sphere = pygame.Surface((self.radius*2, self.radius*2), pygame.SRCALPHA)
+        self.danger_sphere.set_alpha(64)
         pygame.draw.circle(self.warning_sphere, (255, 0, 0), (self.radius, self.radius), self.radius)
-        self.sphere_of_death = False
+        pygame.draw.circle(self.danger_sphere, (255, 0, 0), (self.radius, self.radius), self.radius)
 
     def draw(self, screen: pygame.Surface):
         if not self.active:
@@ -835,15 +845,19 @@ class SphereOfDeath(Attack):
             self.draw_sphere(screen)
 
     def draw_warning(self, screen: pygame.Surface):
-        if 0.4 <= self.timer < 0.5 or 0.9 < self.timer < 1.0:
+        if 0.0 <= self.timer < 0.1 or 0.4 < self.timer < 0.5:
             screen.blit(self.warning_sphere, (self.centre[0] - self.radius, self.centre[1] - self.radius))
 
     def draw_sphere(self, screen: pygame.Surface):
-        if not self.sphere_of_death:
-            return
-        screen.blit(self.warning_sphere, (self.centre[0] - self.radius, self.centre[1] - self.radius))
-        
+        screen.blit(self.danger_sphere, (self.centre[0] - self.radius, self.centre[1] - self.radius))
 
+    def update_attack(self, dt: float) -> None:
+        closest_x = max(self.bob.rect.left, min(self.centre[0], self.bob.rect.right))
+        closest_y = max(self.bob.rect.top, min(self.centre[1], self.bob.rect.bottom))
+        distance = math.hypot(self.centre[0] - closest_x, self.centre[1] - closest_y)
+        if distance <= self.radius:
+            self.bob.start_death()
+        
 
 #BOB
 class BOB:
@@ -3088,12 +3102,14 @@ def level_three():
     level_over = False
     arena_timer = None
     transitioning_to_arena = False
+    in_arena = False
     arena_started = False
     end_blocked = False
     pumpking_timer = None
     sequence_stage = 0
     movement_pause = None
     dramatic_pause = None
+    sphere_of_death = SphereOfDeath((400, 300), 200, bob)
 
     while running:
             
@@ -3191,7 +3207,7 @@ def level_three():
         #Movement
         scroll_x = 0
         actual_scroll_x = 0
-        if not transitioning and not game_paused:
+        if not transitioning and not game_paused and not (all(rect in collisions for rect in arena_walls) ^ in_arena):
             if key[pygame.K_a]:
                 scroll_x = round(420 * dt)
             if key[pygame.K_d]:
@@ -3254,7 +3270,7 @@ def level_three():
                 print("The Elder Druid has blocked the end gateway...")
 
         #Pumpking movement
-        if elapsed_time < duration:
+        if current_area == OUTSIDE and elapsed_time < duration:
             elapsed_time += dt
             progress = min(elapsed_time / duration, 1)
             pumpking.x += round((target_x - start_x) * (progress - previous_progress))
@@ -3305,7 +3321,6 @@ def level_three():
                             "outside_background_x": outside_background_x,
                             "tower_background_y": tower_background_y
                         }
-                        
                         transitioning = False
                         
 
@@ -3357,6 +3372,7 @@ def level_three():
                 shud_down_sfx.play()
                 level_complete = title_font.render("LEVEL COMPLETE", False, (32, 32, 32))
                 darkness.fill((0, 0, 0))
+                in_arena = True
                 arena_started = True
                 current_area = ARENA
                 for rect in world_objects:
@@ -3398,12 +3414,25 @@ def level_three():
                     level_over = False
                     fireballs.clear()
                     darkness.set_alpha(0)
+                    transitioning_to_arena = False
+                    checkpoint = {
+                        "bob_pos": bob.rect.topleft,
+                        "world_positions": [rect.topleft for rect in world_objects],
+                        "outside_background_x": outside_background_x,
+                        "arena_bg_x": arena_bg_x
+                    }
+                    sequence_stage = -1
+                    
+        #Arena attack sequence
+        if current_area == ARENA and darkness.get_alpha() == 0 and not sphere_of_death.finished:
+            sphere_of_death.update(dt)
+
 
         #Death detection
-        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on)) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0) and not level_over and not transitioning_to_arena:
+        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not level_over and not transitioning_to_arena:
         #     bob.start_death()
         #Debugging death detection
-        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on)) and not level_over and not transitioning_to_arena:
+        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not level_over and not transitioning_to_arena:
             bob.start_death()
 
         #Checkpoints
@@ -3414,6 +3443,7 @@ def level_three():
                     rect.topleft = pos
                 outside_background_x = checkpoint["outside_background_x"]
                 tower_background_y = checkpoint["tower_background_y"] if tower_background_y in checkpoint else 0
+                arena_bg_x = checkpoint["arena_bg_x"] if arena_bg_x in checkpoint else 0
                 not_pressed.clear()
                 not_pressed.extend(buttons + tower_buttons)
                 if buttons[0] in pressed:
@@ -3446,7 +3476,7 @@ def level_three():
                 pressed.clear()
                 for item in inventory.items:
                     inventory.remove(item)
-                camera_locked = True if current_area == TOWER else False
+                camera_locked = current_area in [TOWER, ARENA]
                 door_timer_started = False
                 time_until_door_closes = 0
                 if castle_door in collisions:
@@ -3464,6 +3494,10 @@ def level_three():
                     fireballs.clear()
                     tower_stage_two = False
                     bob.jetpack_on = False
+                if current_area == ARENA:
+                    pygame.mixer.music.stop()
+                    pygame.mixer.music.play(start=54.1)
+                    sphere_of_death.reset()
             else:
                 bob.dying = False
 
@@ -3474,7 +3508,7 @@ def level_three():
         elif current_area == TOWER:
             tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, round(150*dt))
         elif current_area == ARENA:
-            arena_bg_x = scroll_background(arena_bg, arena_bg_x, round(600*dt))
+            arena_bg_x = scroll_background(arena_bg, arena_bg_x, round(1200*dt))
 
         #Drawing objects
         for rect in gameplay:
@@ -3525,7 +3559,7 @@ def level_three():
             screen.blit(jetpack_item, jetpack.topleft)
 
         #Drawing BOB
-        if not level_over:
+        if not in_arena:
             if not bob.dying:
                 bob.draw(screen)
             else:
@@ -3549,9 +3583,13 @@ def level_three():
             screen.blit(lava_art, (rect.x + 100 - lava_offset, rect.y))
             screen.set_clip(old_clip)
         pygame.draw.rect(screen, "#ff4400", magma)
-            
+
+        #Arena attack drawing
+        if current_area == ARENA and darkness.get_alpha() == 0 and not sphere_of_death.finished:
+            sphere_of_death.draw(screen)
+
         #Drawing Pumpking
-        if not level_over:   
+        if not in_arena:   
             screen.blit(pumpking_art, pumpking.topleft)
 
         #Drawing rain
@@ -3561,11 +3599,13 @@ def level_three():
             raining_channel.play(raining_sfx, loops=-1)
 
         screen.blit(darkness, (0, 0))
+        if current_area == ARENA:
+            pygame.draw.rect(screen, "magenta", bob.rect, 3)
 
         #Drawing stuff after the level's done
-        if level_over:
+        if in_arena:
             if not bob.dying:
-                bob.draw(screen)
+                    bob.draw(screen)
             else:
                 bob.update_death(dt, screen)
             screen.blit(pumpking_art, pumpking.topleft)
