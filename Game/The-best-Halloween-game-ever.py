@@ -378,6 +378,7 @@ jetpack_large = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack large.png")
 jetpack_medium = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack medium.png")
 jetpack_off = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack off.png")
 jetpack_small = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack small.png")
+laser_beam_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Laser beam.png")
 lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
 passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
@@ -429,6 +430,7 @@ hiss_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Hiss.mp3")
 jump_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Jump.mp3")
 landing_grass_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Landing on grass.mp3")
 landing_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Landing.mp3")
+laser_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Laser.mp3")
 lava_bubbling_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Lava bubbling.mp3")
 nomnomnom_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Nom nom nom.mp3")
 pumpkings_laugh = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Pumpking's laugh.mp3")
@@ -449,6 +451,7 @@ electricity_channel = pygame.mixer.Channel(3)
 walking_channel = pygame.mixer.Channel(4)
 fire_crackling_channel = pygame.mixer.Channel(5)
 lava_channel = pygame.mixer.Channel(6)
+laser_channel = pygame.mixer.Channel(7)
 
 #Settings
 pause_menu = pygame.Surface((750, 550))
@@ -827,7 +830,7 @@ class Attack:
 
 class SphereOfDeath(Attack):
     def __init__(self, centre: tuple[int, int], radius: int, bob):
-        super().__init__(0.8, 4.0)
+        super().__init__(0.8, 3.0)
         self.centre = centre
         self.radius = radius
         self.bob = bob
@@ -857,7 +860,90 @@ class SphereOfDeath(Attack):
         distance = math.hypot(self.centre[0] - closest_x, self.centre[1] - closest_y)
         if distance <= self.radius:
             self.bob.start_death()
-        
+
+class Laser(Attack):
+    def __init__(self, x: float, y: float, length: float, bob):
+        super().__init__(0, 3)
+        self.x = x
+        self.y = y
+        self.length = length
+        self.bob = bob
+        laser_width = 100
+        laser_height = 20
+        self.image = pygame.Surface((int(length), laser_height), pygame.SRCALPHA)
+        for x_pos in range(0, int(length), laser_width):
+            self.image.blit(laser_beam_art, (x_pos, 0))
+        self.angle = 0.0
+
+    def get_endpoints(self) -> tuple[pygame.Vector2, pygame.Vector2]:
+        start = pygame.Vector2(self.x, self.y)
+        direction = pygame.Vector2(math.cos(self.angle), math.sin(self.angle))
+        end = start + direction*self.length
+        return start, end
+
+    def update_attack(self, dt: float) -> None:
+        self.angle += (2*math.pi/self.attack_duration)*dt
+        self.angle %= (2*math.pi)
+
+        start, end = self.get_endpoints()
+        bob_rect = self.bob.rect
+        collision_rect = bob_rect.inflate(20, 20)
+        if collision_rect.clipline(start, end):
+            self.bob.start_death()
+
+    def draw(self, screen: pygame.Surface) -> None:
+        if not self.active:
+            return
+        rotated_laser = pygame.transform.rotate(self.image, -math.degrees(self.angle))
+        direction = pygame.Vector2(math.cos(self.angle), math.sin(self.angle))
+        laser_rect = rotated_laser.get_rect(center = (round(self.x + (self.length/2)*direction.x), round(self.y + (self.length/2)*direction.y)))
+        screen.blit(rotated_laser, laser_rect)
+
+    def reset(self) -> None:
+        super().reset()
+        self.angle = 0.0
+
+def find_wall_impact_point(smasher: pygame.Rect, direction: pygame.Vector2, arena_walls: list[pygame.Rect]) -> pygame.Vector2:
+    direction = direction.normalize()
+    last_position = pygame.Vector2(smasher.center)
+    for distance in range(1, 2000):
+        position = pygame.Vector2(smasher.center) + direction*distance
+        test_rect = smasher.copy()
+        test_rect.center = (round(position.x), round(position.y))
+        if any(test_rect.colliderect(wall) for wall in arena_walls):
+            return last_position
+        last_position = position
+    return last_position
+
+class Smash(Attack):
+    def __init__(self, smasher: pygame.Rect, smashee: pygame.Rect, bob_is_flying: bool, arena_walls: list[pygame.Rect]):
+        super().__init__(0, 2)
+        self.smasher = smasher
+        self.smashee = smashee.copy()
+        self.startpos = pygame.Vector2(smasher.center)
+        self.endpos = pygame.Vector2(smashee.center)
+        if bob_is_flying:
+            direction = self.endpos - self.startpos
+            if direction.length_squared() > 0:
+                self.endpos = find_wall_impact_point(smasher, direction, arena_walls)
+        self.elapsed = 0.0
+
+    def update_attack(self, dt: float) -> None:
+        self.elapsed += dt
+        half_duration = self.attack_duration/2
+        if self.elapsed < half_duration:
+            t = self.elapsed / half_duration
+            position = self.startpos.lerp(self.endpos, ease_out(t))
+        else:
+            t = min((self.elapsed - half_duration) / half_duration, 1.0)
+            position = self.endpos.lerp(self.startpos, ease_in(t))
+        self.smasher.center = (round(position.x), round(position.y))
+
+    def reset(self) -> None:
+        super().reset()
+        self.elapsed = 0.0
+        self.smasher.center = (round(self.startpos.x), round(self.startpos.y))
+
 
 #BOB
 class BOB:
@@ -1011,7 +1097,7 @@ class BOB:
 def level_one():
     global running, dt, raining_channel
     global outside, rotated_left_not_pressed_button_art, breaker_box_off, outside_background_x, hue_shift, spinning_technoblade, spinning_technoblade_angle
-    global settings, new_fps, levels_unlocked, achievements
+    global settings, new_fps, levels_unlocked, achievements, settings_open, game_paused
     global current_area, inventory_open, inventory_surface, inventory_rect
 
     outside = load_background(ASSETS_DIR / "Art" / "Backgrounds" / "Outside.png", screen_size)
@@ -1231,7 +1317,6 @@ def level_one():
     lightning_end_time = 0
     camera_locked = False
     transitioning = False
-    global game_paused, settings_open
     game_paused = False
     settings_open = False
     walking_paused = False
@@ -3109,7 +3194,10 @@ def level_three():
     sequence_stage = 0
     movement_pause = None
     dramatic_pause = None
-    sphere_of_death = SphereOfDeath((400, 300), 200, bob)
+    sphere_of_death1 = SphereOfDeath((400, 300), 250, bob)
+    laser = Laser(399, 264, 600, bob)
+    sphere_of_death2 = SphereOfDeath((400, 300), 250, bob)
+    smash = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
 
     while running:
             
@@ -3424,8 +3512,18 @@ def level_three():
                     sequence_stage = -1
                     
         #Arena attack sequence
-        if current_area == ARENA and darkness.get_alpha() == 0 and not sphere_of_death.finished:
-            sphere_of_death.update(dt)
+        if current_area == ARENA and darkness.get_alpha() == 0:
+            if not sphere_of_death1.finished:
+                sphere_of_death1.update(dt)
+            if not laser.finished and sphere_of_death1.finished:
+                laser.update(dt)
+                if not laser_channel.get_busy():
+                    laser_channel.play(laser_sfx)
+            if not sphere_of_death2 and laser.finished:
+                laser_channel.stop()
+                sphere_of_death2.update(dt)
+            if not smash.finished and sphere_of_death2.finished:
+                smash.update(dt)
 
 
         #Death detection
@@ -3497,7 +3595,9 @@ def level_three():
                 if current_area == ARENA:
                     pygame.mixer.music.stop()
                     pygame.mixer.music.play(start=54.1)
-                    sphere_of_death.reset()
+                    sphere_of_death1.reset()
+                    laser.reset()
+                    laser_channel.stop()
             else:
                 bob.dying = False
 
@@ -3585,8 +3685,15 @@ def level_three():
         pygame.draw.rect(screen, "#ff4400", magma)
 
         #Arena attack drawing
-        if current_area == ARENA and darkness.get_alpha() == 0 and not sphere_of_death.finished:
-            sphere_of_death.draw(screen)
+        if current_area == ARENA and darkness.get_alpha() == 0:
+            if not sphere_of_death1.finished:
+                sphere_of_death1.draw(screen)
+            if not laser.finished and sphere_of_death1.finished:
+                laser.draw(screen)
+            if not sphere_of_death2.finished and laser.finished:
+                sphere_of_death2.draw(screen)
+            if not smash.finished and sphere_of_death2.finished:
+                pass
 
         #Drawing Pumpking
         if not in_arena:   
@@ -3599,13 +3706,11 @@ def level_three():
             raining_channel.play(raining_sfx, loops=-1)
 
         screen.blit(darkness, (0, 0))
-        if current_area == ARENA:
-            pygame.draw.rect(screen, "magenta", bob.rect, 3)
 
         #Drawing stuff after the level's done
         if in_arena:
             if not bob.dying:
-                    bob.draw(screen)
+                bob.draw(screen)
             else:
                 bob.update_death(dt, screen)
             screen.blit(pumpking_art, pumpking.topleft)
