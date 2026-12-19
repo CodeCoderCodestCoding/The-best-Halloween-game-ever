@@ -380,6 +380,7 @@ jetpack_off = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack off.png")
 jetpack_small = load_art(ASSETS_DIR / "Art" / "Objects" / "Jetpack small.png")
 laser_beam_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Laser beam.png")
 lava_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lava.png")
+lightning_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Lightning.png")
 passable_brick_art = load_art(ASSETS_DIR / "Art" / "Objects" / "Passable brick.png")
 
 #Transforms
@@ -3210,6 +3211,9 @@ def level_three():
     laser2 = Laser(399, 264, 600, bob)
     sphere_of_death4 = SphereOfDeath((400, 300), 300, bob)
     smash2 = None
+    pumpking_particles = []
+    pumpking_dying = False
+    pumpking_dead = False
 
 
     while running:
@@ -3576,10 +3580,19 @@ def level_three():
                     laser_channel.play(laser_sfx)
             if not sphere_of_death4.finished and laser2.finished:
                 sphere_of_death4.update(dt)
+                laser_channel.stop()
             if smash2 is None and sphere_of_death4.finished:
                 smash2 = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
             if smash2 is not None and not smash2.finished and sphere_of_death4.finished:
                 smash2.update(dt)
+            if smash2 is not None and smash2.finished:
+                pumpking_dying = True
+
+        #Pumpking death
+        if pumpking_dying:
+            pumpking_particles = create_disintegration(pumpking_art, pumpking.topleft)
+            pumpking_dead = True
+            pumpking_dying = False
 
         #Death detection
         # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
@@ -3657,9 +3670,19 @@ def level_three():
                     sphere_of_death2.reset()
                     if smash1 is not None:
                         smash1.reset()
-                        smash = None
+                        smash1 = None
                     sphere_of_death3.reset()
+                    pumpking_return_position = None
+                    pumpking_return_started = False
+                    pumpking_returned = False
+                    laser2.reset()
+                    sphere_of_death4.reset()
+                    if smash2 is not None:
+                        smash2.reset()
+                        smash2 = None
                     laser_channel.stop()
+                    pumpking_dead = False
+                    pumpking_particles = []
                     bob.respawn(checkpoint["bob_pos"])
                 print("END OF RESPAWN:", bob.rect.topleft)
                 print("BOB RECT:", bob.rect)
@@ -3676,7 +3699,11 @@ def level_three():
         elif current_area == TOWER:
             tower_background_y = scroll_background_vertical(bossfight_bg, tower_background_y, round(150*dt))
         elif current_area == ARENA:
-            arena_bg_x = scroll_background(arena_bg, arena_bg_x, round(1200*dt))
+            if pumpking_dead:
+                screen.blit(arena_bg, (arena_bg_x, 0))
+                screen.blit(arena_bg, (arena_bg_x - 800, 0))
+            else:
+                arena_bg_x = scroll_background(arena_bg, arena_bg_x, round(1200*dt))
 
         #Drawing objects
         for rect in gameplay:
@@ -3789,7 +3816,16 @@ def level_three():
                 bob.draw(screen)
             else:
                 bob.update_death(dt, screen)
-            screen.blit(pumpking_art, pumpking.topleft)
+            if pumpking_dead:
+                for particle in pumpking_particles:
+                    particle.update(dt)
+                    particle.draw(screen)
+                pumpking_particles = [
+                    p for p in pumpking_particles
+                    if p.age < p.lifetime
+                ]
+            else:
+                screen.blit(pumpking_art, pumpking.topleft)
 
         if not transitioning and current_area == OUTSIDE:
             screen.blit(update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[0], update_text(timer_font, f"Distance: {math.floor(3000 * (1 - progress))}m", (255, 255, 255), 450, -7)[1])
