@@ -861,6 +861,9 @@ class SphereOfDeath(Attack):
         if distance <= self.radius:
             self.bob.start_death()
 
+    def follow_rect(self, rect: pygame.Rect) -> None:
+        self.centre = rect.center
+
 class Laser(Attack):
     def __init__(self, x: float, y: float, length: float, bob):
         super().__init__(0, 3)
@@ -3123,7 +3126,6 @@ def level_three():
 
     world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + arena_walls + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
     tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack, level_complete_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
-    arena_objects = (arena_walls)
     
     #Dimness ig?
     fake_filter = pygame.Surface((100, 100))
@@ -3185,6 +3187,7 @@ def level_three():
     tower_stage_two_timer = None
     fireball_timer = 3
     level_over = False
+    printed = False
     arena_timer = None
     transitioning_to_arena = False
     in_arena = False
@@ -3195,9 +3198,19 @@ def level_three():
     movement_pause = None
     dramatic_pause = None
     sphere_of_death1 = SphereOfDeath((400, 300), 250, bob)
-    laser = Laser(399, 264, 600, bob)
+    laser1 = Laser(399, 264, 600, bob)
     sphere_of_death2 = SphereOfDeath((400, 300), 250, bob)
-    smash = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
+    smash1 = None
+    pumpking_target = pygame.Vector2(random.randint(100, 700), random.randint(100, 500))
+    pumpking_speed = 150
+    sphere_of_death3 = SphereOfDeath((400, 300), 250, bob)
+    pumpking_return_position = None
+    pumpking_return_started = False
+    pumpking_returned = False
+    laser2 = Laser(399, 264, 600, bob)
+    sphere_of_death4 = SphereOfDeath((400, 300), 300, bob)
+    smash2 = None
+
 
     while running:
             
@@ -3288,7 +3301,7 @@ def level_three():
                             break
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and 0 <= bob.rect.top <= 500 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
+        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and -50 <= bob.rect.top <= 550 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + tower_base + tower_gameplay)
         bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
@@ -3301,7 +3314,7 @@ def level_three():
             if key[pygame.K_d]:
                 scroll_x = round(-420 * dt)
             isMoving = (key[pygame.K_a] or key[pygame.K_d]) and not transitioning and not game_paused
-            if isMoving:
+            if isMoving and bob.on_ground:
                 if current_area == OUTSIDE and bob.rect.bottom >= screen_size[1]:
                     sound_to_play = walking_grass_sfx
                 elif current_area == CAVE and bob.rect.bottom >= screen_size[1]:
@@ -3355,7 +3368,9 @@ def level_three():
             if not end_blocked:
                 level_over = True
             else:
-                print("The Elder Druid has blocked the end gateway...")
+                if not printed:
+                    print("The Elder Druid has blocked the end gateway... \n Do not challenge the Elder Druid")
+                    printed = True
 
         #Pumpking movement
         if current_area == OUTSIDE and elapsed_time < duration:
@@ -3509,34 +3524,76 @@ def level_three():
                         "outside_background_x": outside_background_x,
                         "arena_bg_x": arena_bg_x
                     }
+                    print("CHECKPOINT SAVED:", checkpoint["bob_pos"])
                     sequence_stage = -1
                     
         #Arena attack sequence
-        if current_area == ARENA and darkness.get_alpha() == 0:
+        if current_area == ARENA and darkness.get_alpha() == 0 and not bob.dying:
             if not sphere_of_death1.finished:
                 sphere_of_death1.update(dt)
-            if not laser.finished and sphere_of_death1.finished:
-                laser.update(dt)
+            if not laser1.finished and sphere_of_death1.finished:
+                laser1.update(dt)
                 if not laser_channel.get_busy():
                     laser_channel.play(laser_sfx)
-            if not sphere_of_death2 and laser.finished:
+            if not sphere_of_death2.finished and laser1.finished:
                 laser_channel.stop()
                 sphere_of_death2.update(dt)
-            if not smash.finished and sphere_of_death2.finished:
-                smash.update(dt)
-
+            if smash1 is None and sphere_of_death2.finished:
+                smash1 = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
+            if smash1 is not None and not smash1.finished and sphere_of_death2.finished:
+                smash1.update(dt)
+            if not sphere_of_death3.finished and smash1 is not None and smash1.finished:
+                sphere_of_death3.update(dt)
+                sphere_of_death3.follow_rect(pumpking)
+                if not pumpking_return_started:
+                    pumpking_return_position = pygame.Vector2(pumpking.topleft)
+                    pumpking_return_started = True
+                assert pumpking_return_position is not None
+                if not pumpking_returned:
+                    pumpking_pos = pumpking_return_position
+                    direction = pumpking_target - pumpking_pos
+                    distance = direction.length()
+                    if distance <= pumpking_speed*dt:
+                        pumpking_return_position = pumpking_target.copy()
+                        pumpking_target = pygame.Vector2(350, 250)
+                        pumpking_returned = True
+                    else:
+                        movement = direction.normalize()*pumpking_speed*dt
+                        pumpking_return_position += movement
+                else:
+                    direction = pumpking_target - pumpking_return_position
+                    distance = direction.length()
+                    if distance <= pumpking_speed*dt:
+                        pumpking_return_position = pumpking_target.copy()
+                        pumpking.center = (400, 300)
+                    else:
+                        movement = direction.normalize()*pumpking_speed*dt
+                        pumpking_return_position += movement
+                pumpking.topleft = (round(pumpking_return_position.x), round(pumpking_return_position.y))
+            if not laser2.finished and sphere_of_death3.finished:
+                laser2.update(dt)
+                if not laser_channel.get_busy():
+                    laser_channel.play(laser_sfx)
+            if not sphere_of_death4.finished and laser2.finished:
+                sphere_of_death4.update(dt)
+            if smash2 is None and sphere_of_death4.finished:
+                smash2 = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
+            if smash2 is not None and not smash2.finished and sphere_of_death4.finished:
+                smash2.update(dt)
 
         #Death detection
-        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not level_over and not transitioning_to_arena:
+        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
         #     bob.start_death()
         #Debugging death detection
-        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not level_over and not transitioning_to_arena:
+        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
             bob.start_death()
 
         #Checkpoints
         if bob.dying and not bob.death_particles:
             if checkpoint is not None:
+                print("CHECKPOINT LOADED:", checkpoint["bob_pos"])
                 bob.respawn(checkpoint["bob_pos"])
+                print("AFTER RESPAWN:", bob.rect.topleft)
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
                 outside_background_x = checkpoint["outside_background_x"]
@@ -3596,8 +3653,19 @@ def level_three():
                     pygame.mixer.music.stop()
                     pygame.mixer.music.play(start=54.1)
                     sphere_of_death1.reset()
-                    laser.reset()
+                    laser1.reset()
+                    sphere_of_death2.reset()
+                    if smash1 is not None:
+                        smash1.reset()
+                        smash = None
+                    sphere_of_death3.reset()
                     laser_channel.stop()
+                    bob.respawn(checkpoint["bob_pos"])
+                print("END OF RESPAWN:", bob.rect.topleft)
+                print("BOB RECT:", bob.rect)
+                print("BOB Y:", bob.y)
+                print("CAMERA LOCKED:", camera_locked)
+                print("ARENA WALLS:", [wall.topleft for wall in arena_walls])
             else:
                 bob.dying = False
 
@@ -3688,11 +3756,19 @@ def level_three():
         if current_area == ARENA and darkness.get_alpha() == 0:
             if not sphere_of_death1.finished:
                 sphere_of_death1.draw(screen)
-            if not laser.finished and sphere_of_death1.finished:
-                laser.draw(screen)
-            if not sphere_of_death2.finished and laser.finished:
+            if not laser1.finished and sphere_of_death1.finished:
+                laser1.draw(screen)
+            if not sphere_of_death2.finished and laser1.finished:
                 sphere_of_death2.draw(screen)
-            if not smash.finished and sphere_of_death2.finished:
+            if smash1 is not None and not smash1.finished and sphere_of_death2.finished:
+                pass
+            if not sphere_of_death3.finished and smash1 is not None and smash1.finished:
+                sphere_of_death3.draw(screen)
+            if not laser2.finished and sphere_of_death3.finished:
+                laser2.draw(screen)
+            if not sphere_of_death4.finished and laser2.finished:
+                sphere_of_death4.draw(screen)
+            if smash2 is not None and not smash2.finished and sphere_of_death4.finished:
                 pass
 
         #Drawing Pumpking
@@ -3758,6 +3834,8 @@ def level_three():
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
             screen.blit(level_complete, level_complete_rect)
 
+        if current_area == ARENA:
+            print("FINAL BOB POSITION:", bob.rect.topleft)
         pygame.display.flip()
 
 def level_select(events: list[pygame.event.Event]) -> None:
