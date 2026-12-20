@@ -21,6 +21,7 @@ pygame.font.init()
 ASSETS_DIR = BASE_DIR / "Assets"
 screen_size = (800, 600)
 screen = pygame.display.set_mode(screen_size)
+pygame.display.set_caption("The best Halloween game ever")
 clock = pygame.time.Clock()
 dt: float = 0.0
 pygame.mixer.set_num_channels(32)
