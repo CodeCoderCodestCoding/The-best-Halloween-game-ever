@@ -4015,6 +4015,8 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     achievements_menu.blit(achievement_five_text, (achievement_rects[4].left + 10, achievement_rects[4].top + 10))
     achievements_menu.blit(achievement_six_text, (achievement_rects[5].left + 10, achievement_rects[5].top + 10))
     achievements_menu.blit(achievement_seven_text, (achievement_rects[6].left + 10, achievement_rects[6].top + 10))
+    achievements_menu.blit(achievement_eight_text, (achievement_rects[7].left + 10, achievement_rects[7].top + 10))
+    achievements_menu.blit(achievement_nine_text, (achievement_rects[8].left + 10, achievement_rects[8].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 1"] else "Not Done", False, (255, 255, 255)), (achievement_rects[0].left + 500, achievement_rects[0].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 2"] else "Not Done", False, (255, 255, 255)), (achievement_rects[1].left + 500, achievement_rects[1].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 3"] else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
@@ -4022,11 +4024,13 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[6].left + 500, achievement_rects[6].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["I'm not hungry"] else "Not Done", False, (255, 255, 255)), (achievement_rects[7].left + 500, achievement_rects[7].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["Can't fit through"] else "Not Done", False, (255, 255, 255)), (achievement_rects[8].left + 500, achievement_rects[8].top + 10))
     screen.blit(achievements_menu, achievements_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), achievements_rect, 3)
 
 def icon_kit():
-    global running, dt, icon_kit_open
+    global running, dt, icon_kit_open, bob_art, bob_icon, crouching_art
 
     pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Icon kit music.mp3")
     pygame.mixer.music.play(-1)
@@ -4061,6 +4065,15 @@ def icon_kit():
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     icon_kit_open = False
+
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                cursor_pos = pygame.mouse.get_pos()
+                for k, rect in enumerate(mini_icons):
+                    if rect.collidepoint(cursor_pos):
+                        if list(achievements.values())[k-1] or k == 0:
+                            bob_art = bobs[k]
+                            crouching_art = crouching_arts[k]
+                            bob_icon = bob_icons[k]
 
         screen.fill((64, 64, 64))
         screen.blit(icon_kit_bar, icon_kit_bar_rect.topleft)
