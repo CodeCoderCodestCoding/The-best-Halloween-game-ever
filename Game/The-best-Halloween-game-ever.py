@@ -85,7 +85,9 @@ bootstrap_achievements = {
     "TechnoBlade never dies": False,
     "thechickenistasty": False,
     "BOOOOOOOOOOOO...": False,
-    "I wanna run away...": False
+    "I wanna run away...": False,
+    "I'm not hungry": False,
+    "Can't fit through": False
 }
 def unlock_achievement(achievements: dict[str, bool]) -> None:
     with open(ACHIEVEMENTS, "w") as file:
@@ -128,6 +130,8 @@ achievement_four_text = menu_font.render("TechnoBlade never dies", False, (255, 
 achievement_five_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
 achievement_six_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
 achievement_seven_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
+achievement_eight_text = menu_font.render("I'm not hungry", False, (255, 255, 255))
+achievement_nine_text = menu_font.render("Can't fit through", False, (255, 255, 255))
 
 pause_menu_title = menu_font.render("The best Halloween game ever", False, (255, 255, 255))
 pause_menu_title_rect = pause_menu_title.get_rect(topleft = (100, 125))
@@ -410,19 +414,37 @@ original_play_button_art = main_play_button_art.copy()
 logo_art = pygame.transform.scale2x(logo_art)
 
 #Loading player models and other things that look like the player
+blargh_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Blargh_BOB.png")
 default_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Default_BOB.png")
+fat_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Fat_BOB.png")
+GD_BOB_art = load_art(ASSETS_DIR / "Art" / "BOB" / "GD_BOB.png")
+ghost_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Ghost_BOB.png")
+gotta_go_fast_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Gotta go fast_BOB.png")
+miner_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Miner_BOB.png")
+pumpking_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Pumpking_BOB.png")
+slim_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Slim_BOB.png")
+technoblade_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Technoblade_BOB.png")
+bobs = [default_bob_art, blargh_bob_art, technoblade_bob_art, GD_BOB_art, miner_bob_art, ghost_bob_art, gotta_go_fast_bob_art, pumpking_bob_art, slim_bob_art, fat_bob_art]
 spinning_bob_art = default_bob_art.copy()
 spinning_bob_angle = 0
 
 #Transforms
-default_crouching_art = pygame.transform.scale(default_bob_art, (100, 50))
+crouching_arts = []
+for bob in bobs:
+    crouching_arts.append(pygame.transform.scale(bob, (120 if bob == fat_bob_art else 100, 50)))
 
-default_bob_icon = pygame.transform.scale2x(default_bob_art)
-default_bob_mini_icon = pygame.transform.scale(default_bob_art, (75, 75))
+bob_icons = []
+for bob in bobs:
+    bob_icons.append(pygame.transform.scale2x(bob))
 
-bob_art = default_bob_art
-crouching_art = default_crouching_art
-bob_icon = default_bob_icon
+
+mini_bobs = []
+for bob in bobs:
+    mini_bobs.append(pygame.transform.scale(bob, (90 if bob == fat_bob_art else 75, 75)))
+
+bob_art = bobs[0]
+crouching_art = crouching_arts[0]
+bob_icon = bob_icons[0]
 
 #Loading SFX
 balcony_creaking_sfx = pygame.mixer.Sound(ASSETS_DIR / "Music" / "SFX" / "Balcony creaking.mp3")
@@ -3121,6 +3143,7 @@ def level_three():
     cake = pygame.Rect(4355, 300, 100, 100)
     chair = pygame.Rect(4530, 300, 100, 200)
     invisible_wall = pygame.Rect(4330, 0, 10, 600)
+    teleport = pygame.Rect(3830, 0, 10, 10000)
     left_wall = pygame.Rect(4020, 7200, 10, 800)
     right_wall = pygame.Rect(4830, 7200, 10, 800)
     tower_stop_check = pygame.Rect(4030, 1300, 1, 1)
@@ -3131,7 +3154,7 @@ def level_three():
     camera_lock_rect = pygame.Rect(3603, 0, 10, 600)
     level_complete_check = pygame.Rect(4330, 1100, 200, 100)
 
-    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + arena_walls + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
+    world_objects = (gameplay + fake_gameplay + passable_gameplay + buttons + brick_wall + floor + tower_base + lava + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + arena_walls + [pumpking, castle_door,  camera_lock_rect, table, cake, chair, invisible_wall, teleport, laugh_rect, left_wall, right_wall, tower_stop_check, jetpack, magma, level_complete_check] + [spike.rect for spike in spikes + tower_spikes] + [spike.image_rect for spike in spikes + tower_spikes])
     tower_objects = (tower_base + tower_gameplay + tower_fake_gameplay + tower_passable_gameplay + tower_buttons + path_one + path_two + [rect for obj in path_three for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [rect for obj in path_four for rect in ([obj.rect, obj.image_rect] if isinstance(obj, Spike) else [obj])] + [tower_stop_check, jetpack, level_complete_check] + [spike.rect for spike in tower_spikes] + [spike.image_rect for spike in tower_spikes])
     
     #Dimness ig?
@@ -3321,7 +3344,7 @@ def level_three():
                         return
 
         key = pygame.key.get_pressed()
-        collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and -50 <= bob.rect.top <= 550 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
+        collisions = [*([castle_door] if door_timer_started and current_area != HOUSE and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and -50 <= bob.rect.top <= 550 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
         collisions.extend(gameplay + tower_base + tower_gameplay)
         bob.movement(dt, key, collisions, passable_gameplay + tower_passable_gameplay, game_paused, current_area)
 
@@ -3376,6 +3399,11 @@ def level_three():
             camera_locked = True
         if bob.rect.colliderect(castle_door):
             bob_in_house = True
+        if bob.rect.colliderect(teleport) and current_area == HOUSE:
+            bob.rect.topleft = (50, 400)
+            if not achievements["I'm not hungry"]:
+                achievements["I'm not hungry"] = True
+                unlock_achievement(achievements)
         if bob.rect.colliderect(laugh_rect) and not has_laughed:
             pumpkings_laugh.play()
             has_laughed = True
@@ -3390,6 +3418,8 @@ def level_three():
             else:
                 if not printed:
                     print("The Elder Druid has blocked the end gateway... \n Do not challenge the Elder Druid")
+                    achievements["Can't fit through"] = True
+                    unlock_achievement(achievements)
                     printed = True
 
         #Pumpking movement
@@ -3414,7 +3444,7 @@ def level_three():
                     for rect in world_objects + [bob.rect]:
                         rect.move_ip(-800, 0)
                     pumpking.topleft = (500, 300)
-                    bob.rect.topleft = (0, 400)
+                    bob.rect.topleft = (50, 400)
                     transition_stage = 1
             elif transition_stage == 1:
                 alpha_fade(darkness, darkness.get_alpha(), 200, 240)
@@ -4018,7 +4048,6 @@ def icon_kit():
     ]
     mini_icon_bg = pygame.Surface((75, 75))
     mini_icon_bg.fill((32, 32, 32))
-    mini_bobs = [default_bob_mini_icon]
 
     while running and icon_kit_open:
 
@@ -4038,6 +4067,7 @@ def icon_kit():
         screen.blit(bob_icon, icon.topleft)
         for k, rect in enumerate(mini_icons):
             screen.blit(mini_icon_bg, rect.topleft)
+            screen.blit(mini_bobs[k], (rect.left - 10, rect.top) if mini_bobs[k] == fat_bob_art else rect.topleft)
 
         pygame.display.flip()
 
