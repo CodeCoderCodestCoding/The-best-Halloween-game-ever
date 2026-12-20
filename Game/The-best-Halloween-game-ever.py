@@ -3653,11 +3653,11 @@ def level_three():
                 pygame.mixer.music.unpause()
 
         #Death detection
-        # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
-        #     bob.start_death()
-        #Debugging death detection
-        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0) and not pumpking_dead) and not transitioning and not level_over and not transitioning_to_arena:
+        if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
             bob.start_death()
+        #Debugging death detection
+        # if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0) and not pumpking_dead) and not transitioning and not level_over and not transitioning_to_arena:
+        #     bob.start_death()
 
         #Checkpoints
         if bob.dying and not bob.death_particles:
