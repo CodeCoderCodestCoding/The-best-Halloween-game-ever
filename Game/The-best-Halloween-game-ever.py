@@ -81,6 +81,7 @@ ACHIEVEMENTS = SAVE_DIR / "achievements.json"
 bootstrap_achievements = {
     "Beat Chapter 1": False,
     "Beat Chapter 2": False,
+    "Beat Chapter 3": False,
     "TechnoBlade never dies": False,
     "thechickenistasty": False,
     "BOOOOOOOOOOOO...": False,
@@ -122,10 +123,11 @@ level_three_text = menu_font.render("Not Unlocked Yet", False, (255, 255, 255))
 
 achievement_one_text = menu_font.render("Beat Chapter 1", False, (255, 255, 255))
 achievement_two_text = menu_font.render("Beat Chapter 2", False, (255, 255, 255))
-achievement_three_text = menu_font.render("TechnoBlade never dies", False, (255, 255, 255))
-achievement_four_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
-achievement_five_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
-achievement_six_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
+achievement_three_text = menu_font.render("Beat Chapter 3", False, (255, 255, 255))
+achievement_four_text = menu_font.render("TechnoBlade never dies", False, (255, 255, 255))
+achievement_five_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
+achievement_six_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
+achievement_seven_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
 
 pause_menu_title = menu_font.render("The best Halloween game ever", False, (255, 255, 255))
 pause_menu_title_rect = pause_menu_title.get_rect(topleft = (100, 125))
@@ -156,6 +158,8 @@ blargh_dialogue_rect = pygame.Rect(150, 350, 500, 150)
 
 level_complete = title_font.render("LEVEL COMPLETE", False, (255, 255, 255))
 level_complete_rect = level_complete.get_rect(topleft = (50, 375))
+escape_text = text_font.render("Press Space to exit", False, (255, 255, 255))
+escape_rect = escape_text.get_rect(topleft = (50, 500))
 
 tome_content = [
     text_font.render("The breaker box is in the basement...someone turned it off..", False, (255, 255, 255)),
@@ -398,10 +402,12 @@ exit_settings_button_art = load_art(ASSETS_DIR / "Art" / "Menu stuff" / "Exit se
 exit_button_art = load_art(ASSETS_DIR / "Art" / "Menu stuff" / "Exit button.png")
 play_button_art = load_art(ASSETS_DIR / "Art" / "Menu stuff" / "Play button.png")
 settings_button_art = load_art(ASSETS_DIR / "Art" / "Menu stuff" / "Settings button.png")
+logo_art = load_art(ASSETS_DIR / "Art" / "Menu stuff" / "4C.png")
 
 #Transforms
 main_play_button_art = pygame.transform.scale(play_button_art, (200, 200))
 original_play_button_art = main_play_button_art.copy()
+logo_art = pygame.transform.scale2x(logo_art)
 
 #Loading player models and other things that look like the player
 default_bob_art = load_art(ASSETS_DIR / "Art" / "BOB" / "Default_BOB.png")
@@ -3203,7 +3209,7 @@ def level_three():
     sphere_of_death2 = SphereOfDeath((400, 300), 250, bob)
     smash1 = None
     pumpking_target = pygame.Vector2(random.randint(100, 700), random.randint(100, 500))
-    pumpking_speed = 150
+    pumpking_speed = 200
     sphere_of_death3 = SphereOfDeath((400, 300), 250, bob)
     pumpking_return_position = None
     pumpking_return_started = False
@@ -3214,7 +3220,10 @@ def level_three():
     pumpking_particles = []
     pumpking_dying = False
     pumpking_dead = False
-
+    lightning_flash = None
+    awkward_wait = None
+    yes_really = False
+    reminder_timer = None
 
     while running:
             
@@ -3303,6 +3312,13 @@ def level_three():
                             pressed.append(button)
                             click_sfx.play()
                             break
+
+                elif event.key == pygame.K_SPACE:
+                    if level_over:
+                        pygame.mixer.music.stop()
+                        pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Main menu music.mp3")
+                        pygame.mixer.music.play(loops=-1)
+                        return
 
         key = pygame.key.get_pressed()
         collisions = [*([castle_door] if door_timer_started and pygame.time.get_ticks() - time_until_door_closes >= 1000 else []), *(wall for k, wall in enumerate(brick_wall) if k != 3), *(floorboard for k, floorboard in enumerate(floor) if k != 2), *(arena_walls if arena_started and -50 <= bob.rect.top <= 550 and -50 <= bob.rect.left <= 750 else []), table, invisible_wall, left_wall, right_wall]
@@ -3417,7 +3433,7 @@ def level_three():
             elif transition_stage == 3:
                 if bossfight_timer is None:
                     pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Boss music.ogg")
-                    pygame.mixer.music.play()
+                    pygame.mixer.music.play(loops=-1)
                     bossfight_timer = pygame.time.get_ticks()
                 if pygame.time.get_ticks() - bossfight_timer >= 6500/3:
                     alpha_fade(darkness, darkness.get_alpha(), 175, 240)
@@ -3438,11 +3454,11 @@ def level_three():
                 raining_channel.pause()
                 if not lava_channel.get_busy():
                     lava_channel.play(lava_bubbling_sfx, loops=-1)
-                if tower_stop_check.y < 0:
+                if tower_stop_check.y < 0 and not game_paused:
                     for rect in tower_objects + [bob.rect]:
                         rect.move_ip(0, 150*dt)
                     bob.y = float(bob.rect.y)
-                elif magma.top > 100:
+                elif magma.top > 100 and not game_paused:
                     for rect in lava + [magma]:
                         rect.move_ip(0, -300*dt)
                 if tower_stage_two_timer is None:
@@ -3451,7 +3467,7 @@ def level_three():
                     arena_timer = pygame.time.get_ticks()
                 if pygame.time.get_ticks() - tower_stage_two_timer >= 39100:
                     tower_stage_two = True
-            if arena_timer is not None and pygame.time.get_ticks() - arena_timer >= 51200:
+            if arena_timer is not None and not printed and pygame.time.get_ticks() - arena_timer >= 51200:
                 transitioning_to_arena = True
 
         #Lava scrolling
@@ -3461,6 +3477,7 @@ def level_three():
         #Tower Stage Two
         if tower_stage_two and not arena_started:
             darkness.fill((64, 0, 0))
+            lava_speed = -150
             fireball_timer += dt
             if fireball_timer >= 2:
                 fireball_timer = 0
@@ -3528,7 +3545,6 @@ def level_three():
                         "outside_background_x": outside_background_x,
                         "arena_bg_x": arena_bg_x
                     }
-                    print("CHECKPOINT SAVED:", checkpoint["bob_pos"])
                     sequence_stage = -1
                     
         #Arena attack sequence
@@ -3585,7 +3601,8 @@ def level_three():
                 smash2 = Smash(pumpking, bob.rect, bob.jetpack_on and not bob.on_ground, arena_walls)
             if smash2 is not None and not smash2.finished and sphere_of_death4.finished:
                 smash2.update(dt)
-            if smash2 is not None and smash2.finished:
+            if smash2 is not None and smash2.finished and not pumpking_dead:
+                pygame.mixer.music.pause()
                 pumpking_dying = True
 
         #Pumpking death
@@ -3594,19 +3611,27 @@ def level_three():
             pumpking_dead = True
             pumpking_dying = False
 
+        #Set up level end
+        if pumpking_dead:
+            if awkward_wait is None:
+                awkward_wait = pygame.time.get_ticks()
+            if pygame.time.get_ticks() - awkward_wait >= 5000:
+                level_over = True
+                yes_really = True
+                in_arena = False
+                pygame.mixer.music.unpause()
+
         #Death detection
         # if (any(bob.rect.colliderect(spike.rect) for spike in spikes + tower_spikes) or any(bob.rect.colliderect(rect) for rect in lava) or any(bob.rect.colliderect(fireball.rect) for fireball in fireballs) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
         #     bob.start_death()
         #Debugging death detection
-        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0)) and not transitioning and not level_over and not transitioning_to_arena:
+        if (any(bob.rect.colliderect(rect) for rect in lava) or (bob.rect.bottom < -25 and not bob.jetpack_on) or (bob.rect.colliderect(pumpking) and darkness.get_alpha() == 0) and not pumpking_dead) and not transitioning and not level_over and not transitioning_to_arena:
             bob.start_death()
 
         #Checkpoints
         if bob.dying and not bob.death_particles:
             if checkpoint is not None:
-                print("CHECKPOINT LOADED:", checkpoint["bob_pos"])
                 bob.respawn(checkpoint["bob_pos"])
-                print("AFTER RESPAWN:", bob.rect.topleft)
                 for rect, pos in zip(world_objects, checkpoint["world_positions"]):
                     rect.topleft = pos
                 outside_background_x = checkpoint["outside_background_x"]
@@ -3653,7 +3678,7 @@ def level_three():
                 previous_progress = 0
                 if current_area == TOWER:
                     pygame.mixer.music.stop()
-                    pygame.mixer.music.play(start=2.5)
+                    pygame.mixer.music.play(loops=-1, start=2.5)
                     fireball_timer = 0
                     tower_stage_two_timer = pygame.time.get_ticks()
                     arena_timer = pygame.time.get_ticks()
@@ -3664,7 +3689,7 @@ def level_three():
                     bob.jetpack_on = False
                 if current_area == ARENA:
                     pygame.mixer.music.stop()
-                    pygame.mixer.music.play(start=54.1)
+                    pygame.mixer.music.play(loops=-1, start=54.1)
                     sphere_of_death1.reset()
                     laser1.reset()
                     sphere_of_death2.reset()
@@ -3684,11 +3709,6 @@ def level_three():
                     pumpking_dead = False
                     pumpking_particles = []
                     bob.respawn(checkpoint["bob_pos"])
-                print("END OF RESPAWN:", bob.rect.topleft)
-                print("BOB RECT:", bob.rect)
-                print("BOB Y:", bob.y)
-                print("CAMERA LOCKED:", camera_locked)
-                print("ARENA WALLS:", [wall.topleft for wall in arena_walls])
             else:
                 bob.dying = False
 
@@ -3799,7 +3819,7 @@ def level_three():
                 pass
 
         #Drawing Pumpking
-        if not in_arena:   
+        if not in_arena and not pumpking_dead:   
             screen.blit(pumpking_art, pumpking.topleft)
 
         #Drawing rain
@@ -3816,6 +3836,11 @@ def level_three():
                 bob.draw(screen)
             else:
                 bob.update_death(dt, screen)
+            if pumpking_dead:
+                if lightning_flash is None:
+                    lightning_flash = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - lightning_flash <= 250:
+                    screen.blit(lightning_art, (400, 0))
             if pumpking_dead:
                 for particle in pumpking_particles:
                     particle.update(dt)
@@ -3869,9 +3894,16 @@ def level_three():
         if level_over:
             alpha_fade(darkness, darkness.get_alpha(), 255, 240)
             screen.blit(level_complete, level_complete_rect)
+            if yes_really:
+                achievements["Beat Chapter 3"] = True
+                unlock_achievement(achievements)
+                level_complete = title_font.render("LEVEL COMPLETE", False, (255, 255, 255))
+                screen.blit(logo_art, (200, 50))
+                if reminder_timer is None:
+                    reminder_timer = pygame.time.get_ticks()
+                if pygame.time.get_ticks() - reminder_timer <= 2500:
+                    screen.blit(escape_text, escape_rect)
 
-        if current_area == ARENA:
-            print("FINAL BOB POSITION:", bob.rect.topleft)
         pygame.display.flip()
 
 def level_select(events: list[pygame.event.Event]) -> None:
@@ -3952,12 +3984,14 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     achievements_menu.blit(achievement_four_text, (achievement_rects[3].left + 10, achievement_rects[3].top + 10))
     achievements_menu.blit(achievement_five_text, (achievement_rects[4].left + 10, achievement_rects[4].top + 10))
     achievements_menu.blit(achievement_six_text, (achievement_rects[5].left + 10, achievement_rects[5].top + 10))
+    achievements_menu.blit(achievement_seven_text, (achievement_rects[6].left + 10, achievement_rects[6].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 1"] else "Not Done", False, (255, 255, 255)), (achievement_rects[0].left + 500, achievement_rects[0].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 2"] else "Not Done", False, (255, 255, 255)), (achievement_rects[1].left + 500, achievement_rects[1].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["Beat Chapter 3"] else "Not Done", False, (255, 255, 255)), (achievement_rects[2].left + 500, achievement_rects[2].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[6].left + 500, achievement_rects[6].top + 10))
     screen.blit(achievements_menu, achievements_rect.topleft)
     pygame.draw.rect(screen, (255, 255, 255), achievements_rect, 3)
 
