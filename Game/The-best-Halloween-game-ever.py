@@ -1335,6 +1335,7 @@ def level_one():
     main_tecnoblade = pygame.Rect(200, 200, 192, 384)
 
     #Pre-main loop variables
+    current_area = OUTSIDE
     isRaining = False
     rain = []
     for k in range(150):
@@ -1361,7 +1362,7 @@ def level_one():
     has_bob_moved_after_transition = False
     inventory_open = False
     pygame.mixer.music.set_endevent(pygame.USEREVENT + 1)
-    tribute_finshed = False
+    tribute_finished = False
     coal_was_in_inventory = False
     lighter_was_in_inventory = False
     fireplace_state = "Closed"
@@ -1400,8 +1401,8 @@ def level_one():
                 running = False
 
             #Tribute finished
-            if event.type == pygame.USEREVENT + 1:
-                tribute_finshed = True
+            if event.type == pygame.USEREVENT + 1 and current_area == BASEMENT:
+                tribute_finished = True
                 pygame.mixer.music.stop()
                 for k in range(pygame.mixer.get_num_channels()):
                     pygame.mixer.Channel(k).set_volume(1)
@@ -1587,26 +1588,34 @@ def level_one():
             elevator.y -= move_y
             elevator_floor.y -= move_y
             bob.rect.y -= move_y
-            bob_y = float(bob.rect.y)
+            bob.y = float(bob.rect.y)
             elevator_move_distance += move_y
             if abs(elevator_move_distance) >= 600:
                 elevator_arrived()
                 if elevator_speed > 0:
                     for rect in house:
-                        rect.move_ip(0, 600)
-                        if rect == bob.rect:
-                            rect.move_ip(0, -100)
+                        if rect not in floor and rect not in ceiling:
+                            rect.move_ip(0, 600)
+                            if rect == bob.rect:
+                                rect.move_ip(0, -100)
                     elevator.move_ip(0, 600)
                     elevator_floor.move_ip(0, 600)
                     for rect in basement_parkour:
                         rect.move_ip(0, 600)
+                    for rect in cobblestone_floor:
+                        rect.move_ip(0, 600)
                     breaker_box.move_ip(0, 600)
                 elif elevator_speed < 0:
                     for rect in house:
-                        rect.move_ip(0, -600)
+                        if rect not in floor and rect not in ceiling:
+                            rect.move_ip(0, -600)
+                            if rect == bob.rect:
+                                rect.move_ip(0, 100)
                     elevator.move_ip(0, -600)
                     elevator_floor.move_ip(0, -600)
                     for rect in basement_parkour:
+                        rect.move_ip(0, -600)
+                    for rect in cobblestone_floor:
                         rect.move_ip(0, -600)
                     breaker_box.move_ip(0, -600)
 
@@ -1693,7 +1702,7 @@ def level_one():
                     transitioning = False
                     entrance.clear()
                     balcony.clear()
-        if bob.rect.colliderect(basement_switch) and current_area != BASEMENT:
+        if bob.rect.colliderect(basement_switch) and current_area != BASEMENT and not lights_on:
             for rect in house:
                 rect.move_ip(0, -600)
             for rect in cobblestone_floor:
@@ -1717,13 +1726,13 @@ def level_one():
         if bob.rect.colliderect(fire_alarm_check) and not fire_alarm_on and fireplace_state == "Lit":
             fire_alarm_sfx.play(-1)
             fire_alarm_on = True
-        if bob.rect.colliderect(cobblestone_floor[10]) and not pygame.mixer.music.get_busy() and not tribute_finshed:
+        if bob.rect.colliderect(cobblestone_floor[10]) and not pygame.mixer.music.get_busy() and not tribute_finished:
             pygame.mixer.stop()
             for k in range(pygame.mixer.get_num_channels()):
                 pygame.mixer.Channel(k).set_volume(0)
             pygame.mixer.music.load(ASSETS_DIR / "Music" / "Songs" / "Pixel Pig.mp3")
             pygame.mixer.music.play()
-        if tribute_finshed:
+        if tribute_finished:
             if pygame.Rect(300, 400, 100, 100) in basement_parkour:
                 basement_parkour.remove(pygame.Rect(300, 400, 100, 100))
             achievements["TechnoBlade never dies"] = True
@@ -1795,7 +1804,7 @@ def level_one():
                         instruction_open_inventory_rect.x += scroll_x
                         actual_scroll_x = scroll_x
 
-        #Falling baclony logic
+        #Falling balcony logic
         if balcony_falling:
             fall_speed = 180
             move_y = round(min(fall_speed * dt, 200 - balcony_fall_distance))
@@ -1993,7 +2002,7 @@ def level_one():
                 return
 
         #Tribute
-        if pygame.mixer.music.get_busy() and not tribute_finshed:
+        if pygame.mixer.music.get_busy() and not tribute_finished:
 
             #Technoblade
             screen.blit(technoblade_one, (100, 100))
