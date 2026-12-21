@@ -86,7 +86,7 @@ bootstrap_achievements = {
     "TechnoBlade never dies": False,
     "thechickenistasty": False,
     "BOOOOOOOOOOOO...": False,
-    "I wanna run away...": False,
+    "Gotta Go Fast!": False,
     "I'm not hungry": False,
     "Can't fit through": False
 }
@@ -130,7 +130,7 @@ achievement_three_text = menu_font.render("Beat Chapter 3", False, (255, 255, 25
 achievement_four_text = menu_font.render("TechnoBlade never dies", False, (255, 255, 255))
 achievement_five_text = menu_font.render("thechickenistasty", False, (255, 255, 255))
 achievement_six_text = menu_font.render("BOOOOOOOOOOOO...", False, (255, 255, 255))
-achievement_seven_text = menu_font.render("I wanna run away...", False, (255, 255, 255))
+achievement_seven_text = menu_font.render("Gotta Go Fast", False, (255, 255, 255))
 achievement_eight_text = menu_font.render("I'm not hungry", False, (255, 255, 255))
 achievement_nine_text = menu_font.render("Can't fit through", False, (255, 255, 255))
 
@@ -2813,7 +2813,7 @@ def level_two():
             if end_chase and chase_ended is not None:
                 screen.blit(update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[0], update_text(timer_font, f"Time: {(30000 + chase_timer - chase_ended) / 1000}", (255, 255, 255), 550, -7)[1])
                 if 30000 + chase_timer - chase_ended >= 15000:
-                    achievements["I wanna run away..."] = True
+                    achievements["Gotta Go Fast!"] = True
                     unlock_achievement(achievements)
             else:
                 chase_now = (death_pause_started if death_pause_started is not None else pygame.time.get_ticks())
@@ -4033,7 +4033,7 @@ def achievements_menu(events: list[pygame.event.Event]) -> None:
     achievements_menu.blit(menu_font.render("Done" if achievements["TechnoBlade never dies"] else "Not Done", False, (255, 255, 255)), (achievement_rects[3].left + 500, achievement_rects[3].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["thechickenistasty"] else "Not Done", False, (255, 255, 255)), (achievement_rects[4].left + 500, achievement_rects[4].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["BOOOOOOOOOOOO..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[5].left + 500, achievement_rects[5].top + 10))
-    achievements_menu.blit(menu_font.render("Done" if achievements["I wanna run away..."] else "Not Done", False, (255, 255, 255)), (achievement_rects[6].left + 500, achievement_rects[6].top + 10))
+    achievements_menu.blit(menu_font.render("Done" if achievements["Gotta Go Fast!"] else "Not Done", False, (255, 255, 255)), (achievement_rects[6].left + 500, achievement_rects[6].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["I'm not hungry"] else "Not Done", False, (255, 255, 255)), (achievement_rects[7].left + 500, achievement_rects[7].top + 10))
     achievements_menu.blit(menu_font.render("Done" if achievements["Can't fit through"] else "Not Done", False, (255, 255, 255)), (achievement_rects[8].left + 500, achievement_rects[8].top + 10))
     screen.blit(achievements_menu, achievements_rect.topleft)
